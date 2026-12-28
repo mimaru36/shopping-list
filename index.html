@@ -1687,9 +1687,18 @@
       if (syncIcon) syncIcon.classList.add('animate-spin-sync');
 
       try {
-        const res = await fetch(state.gasUrl, { method: 'GET', cache: 'no-store' });
+        // GASのCORS制限を回避するため、カスタムヘッダーを付けずクエリパラメータでキャッシュ回避
+        const sep = state.gasUrl.includes('?') ? '&' : '?';
+        const urlWithTs = `${state.gasUrl}${sep}t=${Date.now()}`;
+        const res = await fetch(urlWithTs, { method: 'GET', redirect: 'follow' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error('GASから正しいデータが返りませんでした');
+        }
         if (Array.isArray(data)) {
           // ローカルで入力したメモがあれば品名で引き継ぐ
           const memoByName = new Map(state.items.filter(i => i.memo).map(i => [i.name, i.memo]));
@@ -1707,7 +1716,7 @@
         }
       } catch (err) {
         console.error('GAS同期エラー:', err);
-        if (manual) showToast('同期に失敗しました。URLを確認してください', true);
+        if (manual) showToast('同期に失敗しました。GAS設定とURLを確認してください', true);
       } finally {
         state.isSyncing = false;
         if (syncIcon) syncIcon.classList.remove('animate-spin-sync');
@@ -1719,6 +1728,7 @@
       try {
         await fetch(state.gasUrl, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
