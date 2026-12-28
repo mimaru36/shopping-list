@@ -620,6 +620,78 @@
           </button>
         </div>
 
+        <!-- バックアップ・復元カード -->
+        <div class="bg-white rounded-[20px] p-5 shadow-card space-y-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-iconbg flex items-center justify-center text-iconmono flex-shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"/>
+                <path d="M7 10l5 5 5-5"/>
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p class="font-rounded font-bold text-sm text-ink">バックアップ・復元</p>
+              <p id="lastBackupText" class="text-[11px] text-inksub mt-0.5 truncate">まだバックアップされていません</p>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-inksub leading-relaxed">
+            リスト・買う予定・定番・通知設定をまとめて保存できます。機種変更やパートナーへの引き継ぎにも使えます。
+          </p>
+
+          <!-- GAS URLを含めるかの切り替え -->
+          <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-bgbase cursor-pointer">
+            <span class="text-xs font-rounded font-medium text-ink">GAS連携URLも含める</span>
+            <input id="backupIncludeGasUrl" type="checkbox" checked class="w-4 h-4 accent-pink-300 rounded cursor-pointer">
+          </label>
+
+          <!-- ファイル保存 / 復元ボタン -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="exportBackupFile()"
+              class="squishy grad-main text-white font-rounded font-bold text-xs py-3 px-3 rounded-2xl flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"/>
+                <path d="M7 10l5 5 5-5"/>
+                <path d="M5 20h14"/>
+              </svg>
+              <span>ファイルに保存</span>
+            </button>
+            <button type="button" onclick="triggerImportFile()"
+              class="squishy bg-iconbg text-ink font-rounded font-bold text-xs py-3 px-3 rounded-2xl flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15V3"/>
+                <path d="M7 8l5-5 5 5"/>
+                <path d="M5 20h14"/>
+              </svg>
+              <span>ファイルから復元</span>
+            </button>
+          </div>
+
+          <!-- 非表示のJSONファイル選択 -->
+          <input id="backupFileInput" type="file" accept=".json,application/json" class="hidden" onchange="handleBackupFileSelect(event)">
+
+          <!-- テキストでのコピー / 貼り付け（メモアプリやLINEでの保管用） -->
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+            <button type="button" onclick="copyBackupText()"
+              class="squishy py-2 text-[11px] font-rounded font-medium text-inksub hover:text-ink flex items-center justify-center gap-1">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>文字としてコピー</span>
+            </button>
+            <button type="button" onclick="openPasteRestoreModal()"
+              class="squishy py-2 text-[11px] font-rounded font-medium text-inksub hover:text-ink flex items-center justify-center gap-1">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+              </svg>
+              <span>貼り付けて復元</span>
+            </button>
+          </div>
+        </div>
+
         <!-- 端末内データのクリアカード -->
         <div class="bg-white rounded-[20px] p-5 shadow-card space-y-3">
           <div class="flex items-center gap-3">
@@ -751,7 +823,7 @@
     class="hidden fixed inset-0 z-40 bg-ink/25 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
     <div id="addModalPanel" class="w-full max-w-[480px] bg-white rounded-t-[26px] sm:rounded-[26px] p-6 shadow-2xl space-y-5">
       <div class="flex items-center justify-between">
-        <h3 class="font-rounded font-bold text-base text-ink">アイテムを追加</h3>
+        <h3 id="addModalTitle" class="font-rounded font-bold text-base text-ink">アイテムを追加</h3>
         <button type="button" onclick="closeAddModal()" aria-label="閉じる"
           class="squishy w-8 h-8 rounded-full bg-iconbg flex items-center justify-center text-iconmono">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -760,8 +832,8 @@
         </button>
       </div>
 
-      <!-- 3択セグメントボタン：追加先 -->
-      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-iconbg">
+      <!-- 3択セグメントボタン：追加先（編集時は非表示） -->
+      <div id="addTargetSegments" class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-iconbg">
         <button type="button" id="seg-list" onclick="selectAddTarget('list')"
           class="squishy py-2 rounded-xl text-xs font-rounded font-bold">
           買い物リスト
@@ -794,11 +866,74 @@
           <div id="addCategoryPills" class="flex flex-wrap gap-2"></div>
         </div>
 
-        <button type="submit"
+        <button id="addModalSubmitBtn" type="submit"
           class="squishy w-full grad-main text-white font-rounded font-bold text-sm py-3.5 rounded-2xl">
           追加する
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== バックアップ文字コピー・貼り付けモーダル ==================== -->
+  <div id="pasteBackupModal" onclick="if(event.target === this) closePasteRestoreModal()"
+    class="hidden fixed inset-0 z-40 bg-ink/25 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <div id="pasteBackupPanel" class="w-full max-w-[480px] bg-white rounded-t-[26px] sm:rounded-[26px] p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="pasteBackupTitle" class="font-rounded font-bold text-base text-ink">バックアップ文字から復元</h3>
+        <button type="button" onclick="closePasteRestoreModal()" aria-label="閉じる"
+          class="squishy w-8 h-8 rounded-full bg-iconbg flex items-center justify-center text-iconmono">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <p id="pasteBackupDesc" class="text-xs text-inksub leading-relaxed">
+        メモアプリなどにコピーして保存したバックアップ文字を貼り付けてください。
+      </p>
+      <textarea id="pasteBackupInput" rows="5" placeholder='{"version":1,...}'
+        class="w-full px-4 py-3 rounded-2xl bg-bgbase border border-gray-200/80 text-xs text-ink focus:outline-none focus:border-pink-300 font-mono resize-none"></textarea>
+      <button type="button" onclick="submitPastedBackup()"
+        class="squishy w-full grad-main text-white font-rounded font-bold text-sm py-3.5 rounded-2xl">
+        内容を確認して復元へ
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 復元方法の確認モーダル ==================== -->
+  <div id="restoreConfirmModal" onclick="if(event.target === this) closeRestoreConfirmModal()"
+    class="hidden fixed inset-0 z-50 bg-ink/25 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <div id="restoreConfirmPanel" class="w-full max-w-[480px] bg-white rounded-t-[26px] sm:rounded-[26px] p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-rounded font-bold text-base text-ink">バックアップから復元</h3>
+        <button type="button" onclick="closeRestoreConfirmModal()" aria-label="閉じる"
+          class="squishy w-8 h-8 rounded-full bg-iconbg flex items-center justify-center text-iconmono">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 読み込み内容サマリー -->
+      <div id="restoreSummaryBox" class="rounded-2xl bg-bgbase p-4 space-y-2 text-xs text-ink"></div>
+
+      <p id="restoreGasNotice" class="hidden text-[11px] text-inksub leading-relaxed px-1">
+        ※スプレッドシート連携中の場合、予定・定番・設定はこの端末に復元されます。買い物リストをシートと揃えるときは「今すぐ同期」を押してください。
+      </p>
+
+      <div class="space-y-2.5 pt-1">
+        <button type="button" onclick="applyBackupRestore('replace')"
+          class="squishy w-full grad-main text-white font-rounded font-bold text-sm py-3.5 rounded-2xl">
+          置き換えて復元する
+        </button>
+        <button type="button" onclick="applyBackupRestore('merge')"
+          class="squishy w-full bg-iconbg text-ink font-rounded font-bold text-sm py-3 rounded-2xl">
+          今あるデータに追加する
+        </button>
+        <button type="button" onclick="closeRestoreConfirmModal()"
+          class="squishy w-full py-2 text-xs font-rounded text-inksub hover:text-ink">
+          キャンセル
+        </button>
+      </div>
     </div>
   </div>
 
@@ -898,7 +1033,8 @@
       planned: 'couple_shopping_planned_v3',
       staples: 'couple_shopping_staples_v3',
       notify: 'couple_shopping_notify_v2',
-      gasUrl: 'couple_shopping_gas_url_v2'
+      gasUrl: 'couple_shopping_gas_url_v2',
+      lastBackup: 'couple_shopping_last_backup_v1'
     };
 
     // ---------------------------------------------------------
@@ -917,10 +1053,13 @@
       stapleEditMode: false,
       addTarget: 'list',
       selectedCategory: '野菜・果物',
-      isSyncing: false
+      editingItem: null,
+      isSyncing: false,
+      lastBackupAt: ''
     };
 
     let toastTimer = null;
+    let pendingRestoreData = null;
     let cartAnimTimer = null;
     let plannedAnimTimer = null;
     let staplesAnimTimer = null;
@@ -968,12 +1107,14 @@
         const savedStaples = localStorage.getItem(STORAGE_KEYS.staples);
         const savedNotify = localStorage.getItem(STORAGE_KEYS.notify);
         const savedGasUrl = localStorage.getItem(STORAGE_KEYS.gasUrl);
+        const savedLastBackup = localStorage.getItem(STORAGE_KEYS.lastBackup);
 
         state.items = savedItems ? JSON.parse(savedItems) : [];
         state.planned = savedPlanned ? JSON.parse(savedPlanned) : [];
         state.staples = savedStaples ? JSON.parse(savedStaples) : [];
         state.notifyEnabled = savedNotify !== null ? savedNotify === 'true' : true;
         state.gasUrl = savedGasUrl ? savedGasUrl.trim() : '';
+        state.lastBackupAt = savedLastBackup || '';
       } catch (err) {
         console.error('状態読み込みエラー:', err);
         state.items = [];
@@ -981,6 +1122,7 @@
         state.staples = [];
         state.notifyEnabled = true;
         state.gasUrl = '';
+        state.lastBackupAt = '';
       }
     }
 
@@ -991,6 +1133,9 @@
         localStorage.setItem(STORAGE_KEYS.staples, JSON.stringify(state.staples));
         localStorage.setItem(STORAGE_KEYS.notify, String(state.notifyEnabled));
         localStorage.setItem(STORAGE_KEYS.gasUrl, state.gasUrl);
+        if (state.lastBackupAt) {
+          localStorage.setItem(STORAGE_KEYS.lastBackup, state.lastBackupAt);
+        }
       } catch (err) {
         console.error('状態保存エラー:', err);
       }
@@ -1256,12 +1401,21 @@
                 ${item.memo ? `<p class="item-memo text-[11px] text-inksub truncate mt-0.5">${escapeHtml(item.memo)}</p>` : ''}
               </div>
             </div>
-            <button type="button" onclick="event.stopPropagation(); deleteItem('${escapeHtml(item.id)}')" aria-label="削除"
-              class="squishy w-7 h-7 rounded-full hover:bg-iconbg flex items-center justify-center text-inksub/70 hover:text-ink flex-shrink-0">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 6L6 18M6 6l12 12"/>
-              </svg>
-            </button>
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <button type="button" onclick="event.stopPropagation(); openEditModal('list', '${escapeHtml(item.id)}')" aria-label="編集"
+                class="squishy w-7 h-7 rounded-full hover:bg-iconbg flex items-center justify-center text-inksub/70 hover:text-ink flex-shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9"/>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+              </button>
+              <button type="button" onclick="event.stopPropagation(); deleteItem('${escapeHtml(item.id)}')" aria-label="削除"
+                class="squishy w-7 h-7 rounded-full hover:bg-iconbg flex items-center justify-center text-inksub/70 hover:text-ink flex-shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
           </div>
         `).join('');
 
@@ -1423,13 +1577,22 @@
       container.innerHTML = filtered.map(item => {
         const catMeta = getCategoryMeta(item.category);
         return `
-          <div class="bg-white rounded-[20px] p-4 shadow-card flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0 flex-1">
+          <div class="bg-white rounded-[20px] p-4 shadow-card flex items-center justify-between gap-2.5">
+            <div onclick="openEditModal('planned', '${escapeHtml(item.id)}')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEditModal('planned', '${escapeHtml(item.id)}');}"
+              role="button" tabindex="0" aria-label="${escapeHtml(item.name)}を編集"
+              class="squishy-soft flex items-center gap-3 min-w-0 flex-1 cursor-pointer rounded-xl -m-1 p-1 active:bg-bgbase/60">
               <div class="w-10 h-10 rounded-xl bg-iconbg flex items-center justify-center text-iconmono flex-shrink-0">
                 ${catMeta.svg}
               </div>
-              <div class="min-w-0">
-                <p class="font-rounded font-bold text-sm text-ink truncate">${escapeHtml(item.name)}</p>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1 min-w-0">
+                  <p class="font-rounded font-bold text-sm text-ink truncate">${escapeHtml(item.name)}</p>
+                  <svg class="w-3 h-3 text-inksub/60 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                  </svg>
+                </div>
                 <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
                   <span class="text-[10px] font-rounded font-medium px-2 py-0.5 rounded-full bg-iconbg text-inksub">${escapeHtml(catMeta.label)}</span>
                   ${item.memo ? `<span class="text-[11px] text-inksub truncate">${escapeHtml(item.memo)}</span>` : ''}
@@ -1552,17 +1715,30 @@
 
             if (state.stapleEditMode) {
               return `
-                <div class="bg-white rounded-[20px] p-3.5 shadow-card flex items-center justify-between gap-2 border border-pink-100">
-                  <div class="min-w-0">
+                <div class="bg-white rounded-[20px] p-3.5 shadow-card flex flex-col justify-between gap-2.5 border border-pink-100">
+                  <div onclick="openEditModal('staples', '${escapeHtml(staple.id)}')"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEditModal('staples', '${escapeHtml(staple.id)}');}"
+                    role="button" tabindex="0" aria-label="${escapeHtml(staple.name)}を編集"
+                    class="squishy-soft cursor-pointer min-w-0 rounded-lg -m-1 p-1 active:bg-bgbase/60">
                     <p class="font-rounded font-bold text-sm text-ink truncate">${escapeHtml(staple.name)}</p>
                     <p class="text-[10px] text-inksub mt-0.5 truncate">${escapeHtml(catMeta.label)}</p>
                   </div>
-                  <button type="button" onclick="deleteStaple('${escapeHtml(staple.id)}')" aria-label="定番から削除"
-                    class="squishy w-7 h-7 rounded-full bg-iconbg text-inksub hover:text-ink flex items-center justify-center flex-shrink-0">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M18 6L6 18M6 6l12 12"/>
-                    </svg>
-                  </button>
+                  <div class="flex items-center justify-end gap-1.5">
+                    <button type="button" onclick="openEditModal('staples', '${escapeHtml(staple.id)}')" aria-label="定番を編集"
+                      class="squishy px-2.5 h-7 rounded-full bg-iconbg text-ink font-rounded font-bold text-[10px] flex items-center gap-1">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                      </svg>
+                      <span>編集</span>
+                    </button>
+                    <button type="button" onclick="deleteStaple('${escapeHtml(staple.id)}')" aria-label="定番から削除"
+                      class="squishy w-7 h-7 rounded-full bg-iconbg text-inksub hover:text-ink flex items-center justify-center flex-shrink-0">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               `;
             }
@@ -1631,17 +1807,18 @@
     }
 
     // ---------------------------------------------------------
-    // 9. ページ4：設定・GAS連携
+    // 9. ページ4：設定（GAS連携）
     // ---------------------------------------------------------
     function renderSettings() {
       const input = document.getElementById('gasUrlInput');
       const statusText = document.getElementById('gasStatusText');
-      if (input) input.value = state.gasUrl;
+      if (input) input.value = state.gasUrl || '';
       if (statusText) {
         statusText.textContent = state.gasUrl
           ? '共有中（スプレッドシート＆LINE通知が有効）'
           : '未設定（この端末のみに保存）';
       }
+      renderBackupStatus();
     }
 
     async function saveGasUrl() {
@@ -1704,6 +1881,344 @@
         btn.className = 'squishy w-full py-2.5 rounded-2xl bg-iconbg text-ink font-rounded font-bold text-xs';
       }
       showToast('この端末のデータをすべてクリアしました');
+    }
+
+    // ---------------------------------------------------------
+    // 9.5. バックアップ・復元機能（JSONファイル / テキスト）
+    // ---------------------------------------------------------
+    function formatDateTime(isoString) {
+      if (!isoString) return '';
+      const d = new Date(isoString);
+      if (Number.isNaN(d.getTime())) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderBackupStatus() {
+      const el = document.getElementById('lastBackupText');
+      if (!el) return;
+      const formatted = formatDateTime(state.lastBackupAt);
+      el.textContent = formatted
+        ? `前回のバックアップ：${formatted}`
+        : 'まだバックアップされていません';
+    }
+
+    function recordLastBackup() {
+      state.lastBackupAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEYS.lastBackup, state.lastBackupAt);
+      } catch (err) {
+        console.error('バックアップ日時保存エラー:', err);
+      }
+      renderBackupStatus();
+    }
+
+    function buildBackupPayload() {
+      const includeGasEl = document.getElementById('backupIncludeGasUrl');
+      const includeGas = includeGasEl ? includeGasEl.checked : true;
+      const payload = {
+        app: 'couple-shopping-list',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        items: state.items,
+        planned: state.planned,
+        staples: state.staples,
+        notifyEnabled: state.notifyEnabled
+      };
+      if (includeGas && state.gasUrl) {
+        payload.gasUrl = state.gasUrl;
+      }
+      return payload;
+    }
+
+    function exportBackupFile() {
+      try {
+        const payload = buildBackupPayload();
+        const json = JSON.stringify(payload, null, 2);
+        const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const filename = `kaimono-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // iOS Safari等でダウンロード開始前にURLが破棄されないよう少し遅らせて解放
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        recordLastBackup();
+        showToast('バックアップファイルを保存しました');
+      } catch (err) {
+        console.error('バックアップ保存エラー:', err);
+        showToast('バックアップの保存に失敗しました', true);
+      }
+    }
+
+    function copyBackupText() {
+      try {
+        const jsonText = JSON.stringify(buildBackupPayload());
+        const ta = document.createElement('textarea');
+        ta.value = jsonText;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, jsonText.length);
+        const copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+
+        if (copied) {
+          recordLastBackup();
+          showToast('バックアップ文字をコピーしました');
+        } else {
+          openPasteRestoreModal(jsonText);
+          showToast('文字を選択してコピーしてください', true);
+        }
+      } catch (err) {
+        console.error('バックアップコピーエラー:', err);
+        showToast('コピーに失敗しました', true);
+      }
+    }
+
+    function triggerImportFile() {
+      const input = document.getElementById('backupFileInput');
+      if (input) input.click();
+    }
+
+    function handleBackupFileSelect(event) {
+      const input = event.target;
+      const file = input && input.files ? input.files[0] : null;
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          parseAndPreviewBackup(String(reader.result || ''));
+        } catch (err) {
+          console.error('バックアップ解析エラー:', err);
+          showToast(err.message || 'バックアップを読み込めませんでした', true);
+        } finally {
+          input.value = '';
+        }
+      };
+      reader.onerror = () => {
+        input.value = '';
+        showToast('ファイルの読み込みに失敗しました', true);
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function openPasteRestoreModal(prefillText = '') {
+      const modal = document.getElementById('pasteBackupModal');
+      const panel = document.getElementById('pasteBackupPanel');
+      const titleEl = document.getElementById('pasteBackupTitle');
+      const descEl = document.getElementById('pasteBackupDesc');
+      const textarea = document.getElementById('pasteBackupInput');
+      if (!modal || !textarea) return;
+
+      textarea.value = prefillText;
+      if (titleEl && descEl) {
+        if (prefillText) {
+          titleEl.textContent = 'バックアップ文字';
+          descEl.textContent = '下の文字をすべて選択してコピーし、メモアプリなどに保存してください。';
+        } else {
+          titleEl.textContent = 'バックアップ文字から復元';
+          descEl.textContent = 'メモアプリなどにコピーして保存したバックアップ文字を貼り付けてください。';
+        }
+      }
+
+      modal.classList.remove('hidden');
+      if (panel) {
+        panel.classList.remove('modal-squish-in');
+        void panel.offsetWidth;
+        panel.classList.add('modal-squish-in');
+      }
+
+      setTimeout(() => {
+        textarea.focus();
+        if (prefillText) textarea.select();
+      }, 60);
+    }
+
+    function closePasteRestoreModal() {
+      const modal = document.getElementById('pasteBackupModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function submitPastedBackup() {
+      const textarea = document.getElementById('pasteBackupInput');
+      const text = textarea ? textarea.value.trim() : '';
+      if (!text) {
+        showToast('バックアップ文字を貼り付けてください', true);
+        return;
+      }
+      try {
+        closePasteRestoreModal();
+        parseAndPreviewBackup(text);
+      } catch (err) {
+        console.error('貼り付け復元エラー:', err);
+        showToast(err.message || '形式が正しくありません', true);
+      }
+    }
+
+    function normalizeBackupList(arr, includeChecked) {
+      if (!Array.isArray(arr)) return [];
+      const baseTs = Date.now();
+      return arr
+        .filter(row => row && typeof row === 'object' && String(row.name || '').trim().length > 0)
+        .map((row, idx) => {
+          const item = {
+            id: row.id !== undefined && String(row.id).trim() !== '' ? String(row.id) : String(baseTs + idx),
+            name: String(row.name).trim().slice(0, 120),
+            category: CATEGORY_MAP[row.category] ? row.category : 'その他'
+          };
+          if (includeChecked) {
+            item.memo = String(row.memo || '').trim().slice(0, 200);
+            item.checked = Boolean(row.checked);
+          } else if (row.memo !== undefined) {
+            item.memo = String(row.memo || '').trim().slice(0, 200);
+          }
+          return item;
+        });
+    }
+
+    function parseAndPreviewBackup(rawText) {
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (err) {
+        throw new Error('JSON形式のバックアップではありません');
+      }
+
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('バックアップの形式が正しくありません');
+      }
+
+      const hasAnyList = Array.isArray(parsed.items) || Array.isArray(parsed.planned) || Array.isArray(parsed.staples);
+      if (!hasAnyList) {
+        throw new Error('復元できるリストデータが見つかりませんでした');
+      }
+
+      const normalized = {
+        exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : '',
+        items: normalizeBackupList(parsed.items, true),
+        planned: normalizeBackupList(parsed.planned, false),
+        staples: normalizeBackupList(parsed.staples, false).map(({ id, name, category }) => ({ id, name, category })),
+        notifyEnabled: typeof parsed.notifyEnabled === 'boolean' ? parsed.notifyEnabled : null,
+        gasUrl: (typeof parsed.gasUrl === 'string' && parsed.gasUrl.trim().startsWith('https://'))
+          ? parsed.gasUrl.trim()
+          : ''
+      };
+
+      pendingRestoreData = normalized;
+
+      const summaryBox = document.getElementById('restoreSummaryBox');
+      const gasNotice = document.getElementById('restoreGasNotice');
+      const formattedDate = formatDateTime(normalized.exportedAt);
+
+      if (summaryBox) {
+        summaryBox.innerHTML = `
+          ${formattedDate ? `<p class="text-[11px] text-inksub">作成日時：${escapeHtml(formattedDate)}</p>` : ''}
+          <div class="grid grid-cols-3 gap-2 text-center pt-1">
+            <div class="bg-white rounded-xl py-2 px-1 shadow-sm">
+              <p class="text-[10px] text-inksub">リスト</p>
+              <p class="font-rounded font-bold text-sm text-ink mt-0.5">${normalized.items.length}件</p>
+            </div>
+            <div class="bg-white rounded-xl py-2 px-1 shadow-sm">
+              <p class="text-[10px] text-inksub">買う予定</p>
+              <p class="font-rounded font-bold text-sm text-ink mt-0.5">${normalized.planned.length}件</p>
+            </div>
+            <div class="bg-white rounded-xl py-2 px-1 shadow-sm">
+              <p class="text-[10px] text-inksub">定番</p>
+              <p class="font-rounded font-bold text-sm text-ink mt-0.5">${normalized.staples.length}件</p>
+            </div>
+          </div>
+          <p class="text-[11px] text-inksub pt-1">GAS連携URL：${normalized.gasUrl ? '含まれています' : '含まれていません'}</p>
+        `;
+      }
+
+      if (gasNotice) {
+        gasNotice.classList.toggle('hidden', !(state.gasUrl || normalized.gasUrl));
+      }
+
+      const modal = document.getElementById('restoreConfirmModal');
+      const panel = document.getElementById('restoreConfirmPanel');
+      if (modal) modal.classList.remove('hidden');
+      if (panel) {
+        panel.classList.remove('modal-squish-in');
+        void panel.offsetWidth;
+        panel.classList.add('modal-squish-in');
+      }
+    }
+
+    function closeRestoreConfirmModal() {
+      const modal = document.getElementById('restoreConfirmModal');
+      if (modal) modal.classList.add('hidden');
+      pendingRestoreData = null;
+    }
+
+    function mergeByName(existing, incoming, tsOffsetBase) {
+      const seen = new Set(existing.map(x => x.name.trim()));
+      const merged = [...existing];
+      incoming.forEach((item, idx) => {
+        if (!seen.has(item.name.trim())) {
+          seen.add(item.name.trim());
+          merged.push({ ...item, id: String(tsOffsetBase + idx) });
+        }
+      });
+      return merged;
+    }
+
+    function applyBackupRestore(mode) {
+      if (!pendingRestoreData) return;
+      const data = pendingRestoreData;
+      const nowBase = Date.now();
+
+      if (mode === 'replace') {
+        state.items = data.items;
+        state.planned = data.planned;
+        state.staples = data.staples;
+        if (data.notifyEnabled !== null) {
+          state.notifyEnabled = data.notifyEnabled;
+        }
+        if (data.gasUrl) {
+          state.gasUrl = data.gasUrl;
+        }
+      } else {
+        state.items = mergeByName(state.items, data.items, nowBase);
+        state.planned = mergeByName(state.planned, data.planned, nowBase + 10000);
+        state.staples = mergeByName(state.staples, data.staples, nowBase + 20000);
+        if (!state.gasUrl && data.gasUrl) {
+          state.gasUrl = data.gasUrl;
+        }
+      }
+
+      // 復元したアイテムのカテゴリを開いた状態にする
+      state.items.forEach(item => {
+        state.openCategories[item.category] = true;
+      });
+
+      saveState();
+      closeRestoreConfirmModal();
+      updateHeader();
+      renderNotifyToggle(false);
+      renderSettings();
+      renderList();
+      renderPlanned();
+      renderStaples();
+      triggerSettingsAnimation();
+
+      showToast(mode === 'replace' ? 'バックアップから復元しました' : 'バックアップの内容を追加しました');
     }
 
     async function syncFromGAS(manual = false) {
@@ -1770,22 +2285,77 @@
     }
 
     // ---------------------------------------------------------
-    // 10. 共通追加モーダル
+    // 10. 共通追加・編集モーダル
     // ---------------------------------------------------------
     function openAddModal(defaultTarget) {
       triggerFabAnimation();
+      state.editingItem = null;
       const target = defaultTarget || (['list', 'planned', 'staples'].includes(state.activeTab) ? state.activeTab : 'list');
       selectAddTarget(target);
       renderCategoryPills();
 
       const modal = document.getElementById('addModal');
       const panel = document.getElementById('addModalPanel');
+      const titleEl = document.getElementById('addModalTitle');
+      const segWrap = document.getElementById('addTargetSegments');
+      const submitBtn = document.getElementById('addModalSubmitBtn');
       const nameInput = document.getElementById('itemNameInput');
       const memoInput = document.getElementById('itemMemoInput');
 
+      if (titleEl) titleEl.textContent = 'アイテムを追加';
+      if (segWrap) segWrap.classList.remove('hidden');
+      if (submitBtn) submitBtn.textContent = '追加する';
       if (nameInput) nameInput.value = '';
       if (memoInput) memoInput.value = '';
-      modal.classList.remove('hidden');
+      if (modal) modal.classList.remove('hidden');
+
+      if (panel) {
+        panel.classList.remove('modal-squish-in');
+        void panel.offsetWidth;
+        panel.classList.add('modal-squish-in');
+      }
+
+      setTimeout(() => {
+        if (nameInput) nameInput.focus();
+      }, 60);
+    }
+
+    function openEditModal(target, id) {
+      const sourceMap = {
+        list: state.items,
+        planned: state.planned,
+        staples: state.staples
+      };
+      const sourceList = sourceMap[target];
+      if (!sourceList) return;
+
+      const item = sourceList.find(entry => String(entry.id) === String(id));
+      if (!item) return;
+
+      state.editingItem = { target, id: item.id };
+      selectAddTarget(target);
+      state.selectedCategory = CATEGORY_MAP[item.category] ? item.category : 'その他';
+      renderCategoryPills();
+
+      const modal = document.getElementById('addModal');
+      const panel = document.getElementById('addModalPanel');
+      const titleEl = document.getElementById('addModalTitle');
+      const segWrap = document.getElementById('addTargetSegments');
+      const submitBtn = document.getElementById('addModalSubmitBtn');
+      const nameInput = document.getElementById('itemNameInput');
+      const memoInput = document.getElementById('itemMemoInput');
+
+      const titleLabels = {
+        list: '買い物リストを編集',
+        planned: '買う予定を編集',
+        staples: '定番を編集'
+      };
+      if (titleEl) titleEl.textContent = titleLabels[target] || 'アイテムを編集';
+      if (segWrap) segWrap.classList.add('hidden');
+      if (submitBtn) submitBtn.textContent = '変更を保存';
+      if (nameInput) nameInput.value = item.name || '';
+      if (memoInput) memoInput.value = item.memo || '';
+      if (modal) modal.classList.remove('hidden');
 
       if (panel) {
         panel.classList.remove('modal-squish-in');
@@ -1801,6 +2371,7 @@
     function closeAddModal() {
       const modal = document.getElementById('addModal');
       if (modal) modal.classList.add('hidden');
+      state.editingItem = null;
     }
 
     function selectAddTarget(target) {
@@ -1847,8 +2418,86 @@
       const memo = memoInput ? memoInput.value.trim() : '';
       if (!name) return;
 
-      const id = String(Date.now());
       const category = state.selectedCategory || 'その他';
+
+      // 編集モード：既存項目の更新
+      if (state.editingItem) {
+        const editing = state.editingItem;
+        const sourceMap = {
+          list: state.items,
+          planned: state.planned,
+          staples: state.staples
+        };
+        const listRef = sourceMap[editing.target];
+        const targetItem = listRef ? listRef.find(entry => String(entry.id) === String(editing.id)) : null;
+
+        if (!targetItem) {
+          closeAddModal();
+          showToast('対象のアイテムが見つかりませんでした', true);
+          return;
+        }
+
+        const prevName = targetItem.name;
+        const prevCategory = targetItem.category;
+        targetItem.name = name;
+        targetItem.category = category;
+        if (editing.target !== 'staples') {
+          targetItem.memo = memo;
+        }
+
+        if (editing.target === 'list') {
+          // カテゴリ変更後もすぐ見えるよう移動先のアコーディオンを開く
+          state.openCategories[category] = true;
+        }
+
+        saveState();
+        closeAddModal();
+
+        if (editing.target === 'list') {
+          if (state.activeTab === 'list') renderList();
+          if (state.activeTab === 'staples') renderStaples();
+          triggerCartAnimation();
+          if (state.gasUrl) {
+            const oldName = prevName;
+            const nextName = name;
+            const nextMemo = memo;
+            const nextCategory = category;
+            let targetId = editing.id;
+            enqueueGAS(async () => {
+              // 直前の追加同期でIDや値が入れ替わっていた場合でも確実に更新できるよう照合
+              const latest = state.items.find(i => String(i.id) === String(targetId))
+                || state.items.find(i => i.name === oldName);
+              if (latest) {
+                targetId = latest.id;
+                if (latest.name === oldName) {
+                  latest.name = nextName;
+                  latest.memo = nextMemo;
+                  latest.category = nextCategory;
+                  saveState();
+                  if (state.activeTab === 'list') renderList();
+                }
+              }
+              const sendId = /^\d+$/.test(String(targetId)) ? Number(targetId) : targetId;
+              await postToGAS({ action: 'update', id: sendId, name: nextName, category: nextCategory });
+            });
+          }
+        } else if (editing.target === 'planned') {
+          if (state.activeTab === 'planned') renderPlanned();
+          triggerPlannedAnimation();
+        } else if (editing.target === 'staples') {
+          if (state.activeTab === 'staples') renderStaples();
+          triggerStaplesAnimation();
+        }
+
+        const toastMsg = prevCategory !== category
+          ? `「${name}」を「${category}」に変更しました`
+          : `「${name}」を更新しました`;
+        showToast(toastMsg);
+        return;
+      }
+
+      // 追加モード：新規登録
+      const id = String(Date.now());
 
       if (state.addTarget === 'list') {
         const newItem = { id, name, memo, category, checked: false };
