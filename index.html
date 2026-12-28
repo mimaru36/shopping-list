@@ -930,6 +930,14 @@
     let lastCheckedItemId = null;
     let clearConfirmTimer = null;
     let clearConfirmPending = false;
+    let gasQueue = Promise.resolve();
+
+    // GASへの通信（追加・チェック・完了）が追い越さないよう順番に実行する
+    function enqueueGAS(task) {
+      const next = gasQueue.then(task, task);
+      gasQueue = next.catch(() => {});
+      return next;
+    }
 
     // ---------------------------------------------------------
     // 4. ユーティリティ
@@ -1308,7 +1316,23 @@
       }
 
       if (state.gasUrl) {
-        await postToGAS({ action: 'toggle', id: item.id, checked: item.checked });
+        const targetName = item.name;
+        const targetChecked = item.checked;
+        let targetId = item.id;
+        enqueueGAS(async () => {
+          // 追加直後の同期でシート側のIDに切り替わっている場合は最新IDを使う
+          const latest = state.items.find(i => String(i.id) === String(targetId))
+            || state.items.find(i => i.name === targetName);
+          if (latest) {
+            targetId = latest.id;
+            latest.checked = targetChecked;
+            saveState();
+            if (state.activeTab === 'list') renderList();
+          }
+          // スプレッドシートの数値IDと一致するよう数値変換して送信
+          const sendId = /^\d+$/.test(String(targetId)) ? Number(targetId) : targetId;
+          await postToGAS({ action: 'toggle', id: sendId, checked: targetChecked });
+        });
       }
     }
 
@@ -1329,7 +1353,10 @@
 
       try {
         if (state.gasUrl) {
-          await postToGAS({ action: 'complete', notify: state.notifyEnabled });
+          // 先に実行した追加・チェックの通信がすべて完了してから完了処理を送る
+          await enqueueGAS(async () => {
+            await postToGAS({ action: 'complete', notify: state.notifyEnabled });
+          });
         }
         state.items = state.items.filter(i => !i.checked);
         saveState();
@@ -1447,8 +1474,10 @@
       showToast(`「${item.name}」を買い物リストへ移動しました`);
 
       if (state.gasUrl) {
-        await postToGAS({ action: 'add', name: newItem.name, category: newItem.category });
-        await syncFromGAS(false);
+        enqueueGAS(async () => {
+          await postToGAS({ action: 'add', name: newItem.name, category: newItem.category });
+          await syncFromGAS(false);
+        });
       }
     }
 
@@ -1586,8 +1615,10 @@
       showToast(`「${staple.name}」をリストに追加しました`);
 
       if (state.gasUrl) {
-        await postToGAS({ action: 'add', name: newItem.name, category: newItem.category });
-        await syncFromGAS(false);
+        enqueueGAS(async () => {
+          await postToGAS({ action: 'add', name: newItem.name, category: newItem.category });
+          await syncFromGAS(false);
+        });
       }
     }
 
@@ -1703,7 +1734,7 @@
           // ローカルで入力したメモがあれば品名で引き継ぐ
           const memoByName = new Map(state.items.filter(i => i.memo).map(i => [i.name, i.memo]));
           state.items = data.map(row => ({
-            id: String(row.id),
+            id: row.id,
             name: String(row.name || ''),
             memo: String(row.memo || memoByName.get(String(row.name || '')) || ''),
             category: CATEGORY_MAP[row.category] ? row.category : 'その他',
@@ -1829,8 +1860,10 @@
         triggerCartAnimation();
         showToast(`「${name}」を買い物リストに追加しました`);
         if (state.gasUrl) {
-          await postToGAS({ action: 'add', name, category });
-          await syncFromGAS(false);
+          enqueueGAS(async () => {
+            await postToGAS({ action: 'add', name, category });
+            await syncFromGAS(false);
+          });
         }
       } else if (state.addTarget === 'planned') {
         state.planned.push({ id, name, memo, category });
