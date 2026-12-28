@@ -1,0 +1,17 @@
+{
+"name": "ふたりの買い物リスト",
+"short_name": "買い物リスト",
+"description": "夫婦で共有するシンプルな買い物リストアプリ",
+"start_url": "./index.html",
+"display": "standalone",
+"background_color": "#FAF9FB",
+"theme_color": "#F6B2C8",
+"icons": [
+{
+"src": "icon.svg",
+"sizes": "any",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
