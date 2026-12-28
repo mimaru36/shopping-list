@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6B2C8"/>
+      <stop offset="100%" stop-color="#9FD8F2"/>
+    </linearGradient>
+  </defs>
+  <!-- 背景グラデーション -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <!-- 中央のカートアイコン（白・単色） -->
+  <g transform="translate(106, 112) scale(6.25)">
+    <path d="M6 6L10.56 6A2 2 0 0 1 12.46 7.37L16 18" fill="none" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M19.59 18L38.41 18A2.22 2.22 0 0 1 40.4 21.21L37.11 27.79A4 4 0 0 1 33.53 30L24.47 30A4 4 0 0 1 20.89 27.79L17.6 21.21A2.22 2.22 0 0 1 19.59 18Z" fill="none" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M36 36A4 4 0 0 1 36 44A4 4 0 0 1 36 36Z" fill="#FFFFFF"/>
+    <path d="M22 36A4 4 0 0 1 22 44A4 4 0 0 1 22 36Z" fill="#FFFFFF"/>
+  </g>
+</svg>
