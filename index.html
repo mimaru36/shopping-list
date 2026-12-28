@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ふたりの買い物リスト</title>
+  <meta name="theme-color" content="#F6A5C0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="買い物リスト">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Google Fonts: Zen Maru Gothic & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            rounded: ['"Zen Maru Gothic"', '"Noto Sans JP"', 'sans-serif'],
+            sans: ['"Zen Maru Gothic"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            bgbase: '#FAF9FB',
+            ink: '#4A4656',
+            inksub: '#8E899B',
+            navinactive: '#A39EB0',
+            iconmono: '#5B576B',
+            iconbg: '#F3F1F7',
+            offpill: '#E6E3EC',
+          },
+          boxShadow: {
+            card: '0 8px 24px -8px rgba(74, 70, 86, 0.06), 0 2px 8px -2px rgba(74, 70, 86, 0.03)',
+            banner: '0 14px 30px -10px rgba(246, 178, 200, 0.45), 0 8px 20px -10px rgba(159, 216, 242, 0.45)',
+            fab: '0 10px 24px -4px rgba(159, 216, 242, 0.55), 0 4px 12px -2px rgba(246, 178, 200, 0.45)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      background-color: #FAF9FB;
+      color: #4A4656;
+      font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* 基調グラデーション：パステルピンク(#F6B2C8) → パステル水色(#9FD8F2) */
+    .grad-main {
+      background: linear-gradient(135deg, #F6B2C8 0%, #9FD8F2 100%);
+    }
+    .grad-soft {
+      background: linear-gradient(135deg, rgba(246, 178, 200, 0.2) 0%, rgba(159, 216, 242, 0.22) 100%);
+    }
+    .grad-fab {
+      background: linear-gradient(135deg, #F6B2C8 0%, #9FD8F2 100%);
+    }
+
+    /* 通知トグルスイッチ：弾むスライド＋押下時の伸び＋グラデーションフェード */
+    .notify-track {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 9999px;
+      background-color: #E6E3EC;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .notify-track::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #F6B2C8 0%, #9FD8F2 100%);
+      opacity: 0;
+      transition: opacity 0.32s ease;
+    }
+    .notify-btn[aria-checked="true"] .notify-track::before {
+      opacity: 1;
+    }
+    .notify-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background-color: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(74, 70, 86, 0.16);
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.16s ease;
+      z-index: 1;
+    }
+    .notify-btn[aria-checked="true"] .notify-knob {
+      transform: translateX(20px);
+    }
+    /* 押した瞬間に少し横に伸びるマイクロインタラクション */
+    .notify-btn:active .notify-knob {
+      width: 22px;
+    }
+    .notify-btn[aria-checked="true"]:active .notify-knob {
+      transform: translateX(16px);
+    }
+
+    /* ベルアイコンのチリンと揺れるアニメーション */
+    @keyframes bellRing {
+      0% { transform: rotate(0deg); }
+      18% { transform: rotate(16deg); }
+      36% { transform: rotate(-14deg); }
+      54% { transform: rotate(10deg); }
+      72% { transform: rotate(-6deg); }
+      88% { transform: rotate(3deg); }
+      100% { transform: rotate(0deg); }
+    }
+    .bell-ring {
+      transform-origin: top center;
+      animation: bellRing 0.55s ease-in-out;
+    }
+
+    /* カートアイコンのマイクロアニメーション（進む＋カゴが弾む＋車輪が跳ねる） */
+    @keyframes cartMove {
+      0%   { transform: translateX(0) rotate(0deg); }
+      20%  { transform: translateX(-6px) rotate(-12deg); }
+      52%  { transform: translateX(9px) rotate(8deg); }
+      78%  { transform: translateX(-2px) rotate(-4deg); }
+      100% { transform: translateX(0) rotate(0deg); }
+    }
+    @keyframes cartBodyBounce {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      30%      { transform: translateY(-6px) scale(1.12, 0.92); }
+      62%      { transform: translateY(2px) scale(0.95, 1.06); }
+    }
+    @keyframes cartWheelHop {
+      0%, 100% { transform: translateY(0); }
+      40%      { transform: translateY(-6px); }
+      72%      { transform: translateY(1px); }
+    }
+    .cart-group,
+    .cart-body,
+    .cart-wheel-1,
+    .cart-wheel-2 {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .cart-animating .cart-group {
+      transform-origin: center bottom;
+      animation: cartMove 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .cart-animating .cart-body {
+      animation: cartBodyBounce 0.6s ease-in-out;
+    }
+    .cart-animating .cart-wheel-1 {
+      animation: cartWheelHop 0.48s ease-in-out 0.06s;
+    }
+    .cart-animating .cart-wheel-2 {
+      animation: cartWheelHop 0.48s ease-in-out 0.16s;
+    }
+
+    /* 予定表アイコンのマイクロアニメーション（カレンダーが弾む＋予定線がスッと描かれる） */
+    @keyframes calPop {
+      0%   { transform: scale(1) rotate(0deg); }
+      25%  { transform: scale(0.92, 1.08) rotate(-7deg); }
+      58%  { transform: scale(1.08, 0.94) rotate(5deg); }
+      82%  { transform: scale(0.98, 1.02) rotate(-2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    @keyframes calLinesDraw {
+      0%   { stroke-dashoffset: 32; opacity: 0.35; }
+      35%  { stroke-dashoffset: 32; opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 1; }
+    }
+    @keyframes calRingsBounce {
+      0%, 100% { transform: translateY(0); }
+      35%      { transform: translateY(-3px); }
+      70%      { transform: translateY(1px); }
+    }
+    .cal-group,
+    .cal-rings {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .cal-animating .cal-group {
+      animation: calPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .cal-animating .cal-lines {
+      stroke-dasharray: 32;
+      stroke-dashoffset: 0;
+      animation: calLinesDraw 0.62s ease-out;
+    }
+    .cal-animating .cal-rings {
+      animation: calRingsBounce 0.5s ease-in-out;
+    }
+
+    /* 星アイコンのマイクロアニメーション（くるっと弾む） */
+    @keyframes starPop {
+      0%   { transform: scale(1) rotate(0deg); }
+      25%  { transform: scale(0.82) rotate(-18deg); }
+      58%  { transform: scale(1.18) rotate(22deg); }
+      80%  { transform: scale(0.96) rotate(-6deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .star-group {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    /* 中央FABボタン：むにっと潰れてぷるんと弾む＋プラス記号がくるっと回る */
+    @keyframes fabSquish {
+      0%   { transform: translateX(-50%) scale(1, 1); }
+      22%  { transform: translateX(-50%) scale(1.16, 0.84) translateY(3px); }
+      50%  { transform: translateX(-50%) scale(0.9, 1.14) translateY(-5px); }
+      74%  { transform: translateX(-50%) scale(1.06, 0.95) translateY(1px); }
+      100% { transform: translateX(-50%) scale(1, 1); }
+    }
+    @keyframes fabPlusSpin {
+      0%   { transform: rotate(0deg) scale(1); }
+      35%  { transform: rotate(105deg) scale(1.18); }
+      72%  { transform: rotate(84deg) scale(0.94); }
+      100% { transform: rotate(90deg) scale(1); }
+    }
+    .fab-btn {
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+      transform: translateX(-50%);
+    }
+    .fab-btn:active {
+      transform: translateX(-50%) scale(1.1, 0.86) translateY(2px);
+    }
+    .fab-btn.fab-animating {
+      animation: fabSquish 0.56s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .fab-btn.fab-animating .fab-plus-icon {
+      animation: fabPlusSpin 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 全体の「むにっと」した操作感（ボタン・カード・チップ・チェック・モーダル） */
+    .squishy {
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease, background-color 0.2s ease;
+    }
+    .squishy:active {
+      transform: scale(1.04, 0.91);
+    }
+    .squishy-soft {
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+    }
+    .squishy-soft:active {
+      transform: scale(0.98, 0.95);
+    }
+
+    @keyframes jellyPop {
+      0%   { transform: scale(1, 1); }
+      28%  { transform: scale(1.16, 0.86); }
+      56%  { transform: scale(0.92, 1.1); }
+      80%  { transform: scale(1.04, 0.97); }
+      100% { transform: scale(1, 1); }
+    }
+    .jelly-pop {
+      animation: jellyPop 0.46s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes modalSquishIn {
+      0%   { transform: translateY(36px) scale(0.96, 1.04); opacity: 0; }
+      55%  { transform: translateY(-4px) scale(1.02, 0.98); opacity: 1; }
+      80%  { transform: translateY(2px) scale(0.99, 1.01); opacity: 1; }
+      100% { transform: translateY(0) scale(1, 1); opacity: 1; }
+    }
+    .modal-squish-in {
+      animation: modalSquishIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    /* アコーディオン開閉アニメーション */
+    .accordion-body {
+      transition: max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
+      overflow: hidden;
+    }
+
+    /* 同期アイコン回転 */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-sync {
+      animation: spinSlow 0.85s linear infinite;
+    }
+
+    /* チェック時の取り消し線アニメーション */
+    .item-label {
+      position: relative;
+      transition: color 0.22s ease, opacity 0.22s ease;
+    }
+    .item-label::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 0%;
+      height: 1.5px;
+      background-color: #8B869B;
+      transition: width 0.24s ease;
+    }
+    .item-checked .item-label {
+      color: #8B869B;
+      opacity: 0.6;
+    }
+    .item-checked .item-label::after {
+      width: 100%;
+    }
+    .item-checked .item-memo {
+      opacity: 0.5;
+    }
+
+    /* 横スクロールバー非表示 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* ノッチ付きボトムナビゲーションの上向きドロップシャドウ */
+    .nav-svg-shadow {
+      filter: drop-shadow(0 -6px 18px rgba(74, 70, 86, 0.08));
+    }
+
+    /* トースト通知 */
+    .toast-hidden {
+      transform: translate(-50%, 14px);
+      opacity: 0;
+    }
+    .toast-visible {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+  <!-- モバイルアプリコンテナ（最大幅480pxで中央揃え） -->
+  <div class="w-full max-w-[480px] min-h-screen flex flex-col relative" style="padding-bottom: calc(116px + var(--safe-bottom));">
+
+    <!-- ==================== 共通ヘッダー（タイトル＋通知ON/OFF） ==================== -->
+    <header class="sticky top-0 z-20 bg-bgbase/90 backdrop-blur-md px-5 pt-5 pb-3 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 id="headerTitle" class="font-rounded text-lg font-bold tracking-wide text-ink truncate">買い物リスト</h1>
+          <span id="modeBadge" class="text-[10px] font-rounded font-medium px-2 py-0.5 rounded-full bg-iconbg text-inksub flex-shrink-0">
+            デモ
+          </span>
+        </div>
+        <p id="headerSubtitle" class="text-xs text-inksub mt-0.5 truncate"></p>
+      </div>
+
+      <!-- アニメーション付き 通知ON/OFFトグルスイッチ -->
+      <button id="headerNotifyBtn" type="button" role="switch" aria-checked="true" onclick="toggleNotify()"
+        class="notify-btn squishy flex items-center gap-2 py-1 pl-2.5 pr-1 rounded-full bg-white shadow-card border border-gray-100/80 flex-shrink-0">
+        <svg id="headerBellIcon" class="w-3.5 h-3.5 transition-colors duration-300 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span id="headerNotifyLabel" class="font-rounded text-[11px] font-bold tracking-wide leading-none transition-all duration-300 text-ink">通知 ON</span>
+        <span class="notify-track" aria-hidden="true">
+          <span class="notify-knob"></span>
+        </span>
+      </button>
+    </header>
+
+    <!-- ==================== メインコンテンツ ==================== -->
+    <main class="flex-1 px-5 pt-2 space-y-5">
+
+      <!-- =========================================================
+           ページ1：買い物リスト
+      ========================================================= -->
+      <section id="view-list" class="space-y-5">
+
+        <!-- サマリーカード（角丸24px・グラデーション） -->
+        <div class="grad-main rounded-[24px] p-5 text-white shadow-banner relative overflow-hidden">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-rounded font-medium tracking-widest uppercase text-white/85">Shopping Progress</p>
+              <div class="flex items-baseline gap-1.5 mt-1.5">
+                <span class="text-xs text-white/90 font-rounded">カゴの中</span>
+                <span id="statChecked" class="font-rounded text-3xl font-bold leading-none">0</span>
+                <span class="text-sm text-white/85 font-rounded">/ <span id="statTotal">0</span> 点</span>
+              </div>
+            </div>
+
+            <!-- 手動同期ボタン（単色白線画SVG） -->
+            <button id="syncBtn" onclick="syncFromGAS(true)" aria-label="リストを同期"
+              class="squishy w-10 h-10 rounded-2xl bg-white/20 hover:bg-white/25 flex items-center justify-center text-white flex-shrink-0">
+              <svg id="syncIcon" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <path d="M21 3v6h-6"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- プログレスバー -->
+          <div class="mt-4 space-y-1.5">
+            <div class="w-full h-2 rounded-full bg-white/25 overflow-hidden">
+              <div id="progressBar" class="h-full rounded-full bg-white transition-all duration-300" style="width: 0%;"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-white/85 font-rounded">
+              <span id="statRemainingText">あと 0 点</span>
+              <span id="statPercentText">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 売り場別アコーディオンリスト -->
+        <div id="categoryListContainer" class="space-y-3.5">
+          <!-- JSで描画 -->
+        </div>
+
+        <!-- 空状態 -->
+        <div id="emptyListState" class="hidden bg-white rounded-[20px] p-8 shadow-card text-center space-y-4">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-iconbg flex items-center justify-center text-iconmono">
+            <svg class="w-7 h-7" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <path d="M6 6L10.56 6A2 2 0 0 1 12.46 7.37L16 18" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M19.59 18L38.41 18A2.22 2.22 0 0 1 40.4 21.21L37.11 27.79A4 4 0 0 1 33.53 30L24.47 30A4 4 0 0 1 20.89 27.79L17.6 21.21A2.22 2.22 0 0 1 19.59 18Z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M36 36A4 4 0 0 1 36 44A4 4 0 0 1 36 36Z" fill="currentColor"/>
+              <path d="M22 36A4 4 0 0 1 22 44A4 4 0 0 1 22 36Z" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <p class="font-rounded font-bold text-sm text-ink">買うものはすべて揃いました</p>
+            <p class="text-xs text-inksub mt-1">下の「＋」ボタンから追加するか、予定・定番から選べます</p>
+          </div>
+          <div class="flex items-center justify-center gap-2.5 pt-1">
+            <button onclick="openAddModal('list')" class="squishy grad-main text-white font-rounded font-bold text-xs px-4 py-2.5 rounded-full">
+              追加する
+            </button>
+            <button onclick="switchTab('planned')" class="squishy bg-iconbg text-ink font-rounded font-bold text-xs px-4 py-2.5 rounded-full">
+              買う予定を見る
+            </button>
+          </div>
+        </div>
+
+        <!-- 購入を完了するボタン（チェック済みが1件以上あるとき表示） -->
+        <div id="completeBar" class="hidden pt-1">
+          <button id="completeBtn" onclick="completeShopping()"
+            class="squishy w-full py-3.5 px-5 rounded-[20px] grad-main text-white shadow-banner font-rounded font-bold text-sm flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6L9 17l-5-5"/>
+            </svg>
+            <span id="completeBtnText">購入を完了する（0点）</span>
+            <span id="completeNotifyHint" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/20">LINE通知あり</span>
+          </button>
+        </div>
+
+      </section>
+
+      <!-- =========================================================
+           ページ2：買う予定リスト（新規ページ）
+      ========================================================= -->
+      <section id="view-planned" class="hidden space-y-5">
+
+        <!-- 案内カード -->
+        <div class="bg-white rounded-[20px] p-4 shadow-card flex items-center justify-between gap-3 border border-pink-100/60">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl grad-soft flex items-center justify-center text-iconmono flex-shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <title>予定表</title>
+                <g>
+                  <path d="M6 18L42 18" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M10 8L38 8A4 4 0 0 1 42 12L42 38A4 4 0 0 1 38 42L10 42A4 4 0 0 1 6 38L6 12A4 4 0 0 1 10 8Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M14 26L26 26M22 34L34 34" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M16 6L16 10M32 6L32 10" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p class="font-rounded font-bold text-sm text-ink">すぐ買わなくていい補充メモ</p>
+              <p class="text-[11px] text-inksub mt-0.5">買うタイミングが来たらリストへ移動できます</p>
+            </div>
+          </div>
+          <span id="plannedCountBadge" class="font-rounded font-bold text-xs px-3 py-1 rounded-full bg-iconbg text-ink flex-shrink-0">
+            0件
+          </span>
+        </div>
+
+        <!-- カテゴリフィルターチップ -->
+        <div id="plannedFilterChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- JSで描画 -->
+        </div>
+
+        <!-- 買う予定アイテム一覧 -->
+        <div id="plannedContainer" class="space-y-3">
+          <!-- JSで描画 -->
+        </div>
+
+      </section>
+
+      <!-- =========================================================
+           ページ3：よく買うもの（定番）
+      ========================================================= -->
+      <section id="view-staples" class="hidden space-y-5">
+
+        <!-- フィルターチップ＋整理モード切替 -->
+        <div class="flex items-center justify-between gap-2">
+          <div id="stapleFilterChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 flex-1">
+            <!-- JSで描画 -->
+          </div>
+          <button id="stapleEditBtn" type="button" onclick="toggleStapleEditMode()"
+            class="squishy px-3 py-1.5 rounded-full text-[11px] font-rounded font-bold bg-white text-inksub shadow-card flex-shrink-0">
+            整理
+          </button>
+        </div>
+
+        <!-- 定番アイテム一覧 -->
+        <div id="staplesContainer" class="space-y-3">
+          <!-- JSで描画 -->
+        </div>
+
+      </section>
+
+      <!-- =========================================================
+           ページ4：設定（GAS連携）
+      ========================================================= -->
+      <section id="view-settings" class="hidden space-y-5">
+
+        <!-- GAS URL設定カード -->
+        <div class="bg-white rounded-[20px] p-5 shadow-card space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-iconbg flex items-center justify-center text-iconmono flex-shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+            </div>
+            <div>
+              <p class="font-rounded font-bold text-sm text-ink">GAS ウェブアプリURL</p>
+              <p id="gasStatusText" class="text-xs text-inksub mt-0.5">未設定（デモモード：ローカル保存で動作）</p>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="gasUrlInput" class="block text-xs font-medium text-inksub">デプロイしたウェブアプリURL</label>
+            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full px-4 py-3 rounded-2xl bg-bgbase border border-gray-200/80 text-xs text-ink focus:outline-none focus:border-pink-300 transition">
+          </div>
+
+          <div class="flex gap-2.5">
+            <button onclick="saveGasUrl()"
+              class="squishy flex-1 grad-main text-white font-rounded font-bold text-sm py-3 rounded-2xl">
+              保存して同期する
+            </button>
+            <button onclick="clearGasUrl()"
+              class="squishy px-4 py-3 rounded-2xl bg-iconbg text-inksub font-rounded font-bold text-xs">
+              解除
+            </button>
+          </div>
+
+          <button onclick="syncFromGAS(true)"
+            class="squishy w-full py-2.5 rounded-2xl bg-iconbg text-ink font-rounded font-bold text-xs flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <path d="M21 3v6h-6"/>
+            </svg>
+            <span>今すぐ同期する</span>
+          </button>
+        </div>
+
+        <!-- デモデータ初期化カード -->
+        <div class="bg-white rounded-[20px] p-5 shadow-card space-y-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-iconbg flex items-center justify-center text-iconmono flex-shrink-0">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                <path d="M3 3v5h5"/>
+              </svg>
+            </div>
+            <div>
+              <p class="font-rounded font-bold text-sm text-ink">デモデータの初期化</p>
+              <p class="text-[11px] text-inksub">買い物リスト・買う予定・定番を初期状態に戻します</p>
+            </div>
+          </div>
+          <button onclick="resetDemoData()"
+            class="squishy w-full py-2.5 rounded-2xl bg-iconbg text-ink font-rounded font-bold text-xs">
+            デモデータを初期化する
+          </button>
+        </div>
+
+        <!-- 使い方メモ -->
+        <div class="bg-white rounded-[20px] p-5 shadow-card space-y-2.5">
+          <p class="font-rounded font-bold text-xs text-ink">使い方のヒント</p>
+          <ul class="text-xs text-inksub space-y-2 leading-relaxed">
+            <li>・右上の「通知 ON / OFF」で、購入完了時にLINE通知を送るかいつでも切り替えられます。</li>
+            <li>・すぐ買わなくていいものは「予定」タブに入れておき、必要なときにワンタップで「リスト」へ移動できます。</li>
+            <li>・お二人のスマホで同じGAS URLを設定すると、スプレッドシート経由で共有できます。</li>
+          </ul>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ==================== ノッチ付きボトムナビゲーションバー ==================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 pointer-events-none">
+      <div class="relative w-full pointer-events-auto">
+
+        <!-- 中央フローティング丸ボタン（直径58px）：ここだけピンク→水色グラデーション -->
+        <button id="fabAddBtn" onclick="openAddModal()" aria-label="アイテムを追加"
+          class="fab-btn absolute left-1/2 -top-[22px] w-[58px] h-[58px] rounded-full grad-fab shadow-fab flex items-center justify-center text-white z-20 border-2 border-white">
+          <svg id="fabPlusIcon" class="fab-plus-icon w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </button>
+
+        <!-- ノッチ付きSVG背景（シンプルな白 #FFFFFF） -->
+        <div class="relative w-full h-[70px] nav-svg-shadow">
+          <svg class="w-full h-full block" viewBox="0 0 375 70" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M 0,20 Q 0,0 20,0 L 130,0 C 148,0 151,38 187.5,38 C 224,38 227,0 245,0 L 355,0 Q 375,0 375,20 L 375,70 L 0,70 Z" fill="#FFFFFF"/>
+          </svg>
+
+          <!-- 左右2タブずつ（計4ページ）＋中央スペーサー（シンプルな単色） -->
+          <div class="absolute inset-0 grid grid-cols-5 items-center px-1">
+            <!-- 左1：リスト -->
+            <button id="nav-list" onclick="switchTab('list')" aria-label="買い物リスト"
+              class="squishy h-full flex flex-col items-center justify-center gap-0.5 text-ink">
+              <svg id="navCartIcon" class="w-[21px] h-[21px] overflow-visible" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <title>カート</title>
+                <g class="cart-group">
+                  <path id="line" d="M6 6L10.56 6A2 2 0 0 1 12.46 7.37L16 18" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path id="body" class="cart-body" d="M19.59 18L38.41 18A2.22 2.22 0 0 1 40.4 21.21L37.11 27.79A4 4 0 0 1 33.53 30L24.47 30A4 4 0 0 1 20.89 27.79L17.6 21.21A2.22 2.22 0 0 1 19.59 18Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path id="dot-2" class="cart-wheel-2" d="M36 36A4 4 0 0 1 36 44A4 4 0 0 1 36 36Z" fill="currentColor"/>
+                  <path id="dot" class="cart-wheel-1" d="M22 36A4 4 0 0 1 22 44A4 4 0 0 1 22 36Z" fill="currentColor"/>
+                </g>
+              </svg>
+              <span class="font-rounded text-[9.5px] font-medium leading-none mt-0.5">リスト</span>
+              <span class="nav-dot w-1 h-1 rounded-full bg-ink mt-0.5 transition-opacity duration-200"></span>
+            </button>
+
+            <!-- 左2：予定 -->
+            <button id="nav-planned" onclick="switchTab('planned')" aria-label="買う予定"
+              class="squishy h-full flex flex-col items-center justify-center gap-0.5 text-navinactive">
+              <svg id="navPlannedIcon" class="w-[21px] h-[21px] overflow-visible" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <title>予定表</title>
+                <g class="cal-group">
+                  <path d="M6 18L42 18" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M10 8L38 8A4 4 0 0 1 42 12L42 38A4 4 0 0 1 38 42L10 42A4 4 0 0 1 6 38L6 12A4 4 0 0 1 10 8Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="cal-lines" d="M14 26L26 26M22 34L34 34" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="cal-rings" d="M16 6L16 10M32 6L32 10" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+              </svg>
+              <span class="font-rounded text-[9.5px] font-medium leading-none mt-0.5">予定</span>
+              <span class="nav-dot w-1 h-1 rounded-full bg-ink mt-0.5 opacity-0 transition-opacity duration-200"></span>
+            </button>
+
+            <!-- 中央スペーサー（FAB用） -->
+            <div aria-hidden="true"></div>
+
+            <!-- 右1：定番 -->
+            <button id="nav-staples" onclick="switchTab('staples')" aria-label="よく買うもの"
+              class="squishy h-full flex flex-col items-center justify-center gap-0.5 text-navinactive">
+              <svg id="navStaplesIcon" class="w-[21px] h-[21px] overflow-visible" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <title>星</title>
+                <g class="star-group">
+                  <path d="M25.42 10.89L28.36 16.83A4 4 0 0 0 31.37 19.02L37.94 19.98A1.59 1.59 0 0 1 38.82 22.68L34.07 27.31A4 4 0 0 0 32.92 30.85L34.04 37.39A1.59 1.59 0 0 1 31.73 39.06L25.86 35.98A4 4 0 0 0 22.14 35.98L16.27 39.06A1.59 1.59 0 0 1 13.96 37.39L15.08 30.85A4 4 0 0 0 13.93 27.31L9.18 22.68A1.59 1.59 0 0 1 10.06 19.98L16.63 19.02A4 4 0 0 0 19.64 16.83L22.58 10.89A1.59 1.59 0 0 1 25.42 10.89Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+              </svg>
+              <span class="font-rounded text-[9.5px] font-medium leading-none mt-0.5">定番</span>
+              <span class="nav-dot w-1 h-1 rounded-full bg-ink mt-0.5 opacity-0 transition-opacity duration-200"></span>
+            </button>
+
+            <!-- 右2：設定 -->
+            <button id="nav-settings" onclick="switchTab('settings')" aria-label="設定"
+              class="squishy h-full flex flex-col items-center justify-center gap-0.5 text-navinactive">
+              <svg id="navSettingsIcon" class="w-[21px] h-[21px] overflow-visible" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <title>設定</title>
+                <g class="gear-group">
+                  <path d="M20.29 11.89L20.27 8.2A1.8 1.8 0 0 1 22.07 6.39L25.93 6.39A1.8 1.8 0 0 1 27.73 8.2L27.71 11.89A1.2 1.2 0 0 0 28.31 12.94L31.43 14.73A1.2 1.2 0 0 0 32.63 14.73L35.82 12.87A1.8 1.8 0 0 1 38.28 13.53L40.22 16.87A1.8 1.8 0 0 1 39.55 19.34L36.35 21.16A1.2 1.2 0 0 0 35.74 22.21L35.74 25.79A1.2 1.2 0 0 0 36.35 26.84L39.55 28.66A1.8 1.8 0 0 1 40.22 31.13L38.28 34.47A1.8 1.8 0 0 1 35.82 35.13L32.63 33.27A1.2 1.2 0 0 0 31.43 33.27L28.31 35.06A1.2 1.2 0 0 0 27.71 36.11L27.73 39.8A1.8 1.8 0 0 1 25.93 41.61L22.07 41.61A1.8 1.8 0 0 1 20.27 39.8L20.29 36.11A1.2 1.2 0 0 0 19.69 35.06L16.57 33.27A1.2 1.2 0 0 0 15.37 33.27L12.18 35.13A1.8 1.8 0 0 1 9.72 34.47L7.78 31.13A1.8 1.8 0 0 1 8.45 28.66L11.65 26.84A1.2 1.2 0 0 0 12.26 25.79L12.26 22.21A1.2 1.2 0 0 0 11.65 21.16L8.45 19.34A1.8 1.8 0 0 1 7.78 16.87L9.72 13.53A1.8 1.8 0 0 1 12.18 12.87L15.37 14.73A1.2 1.2 0 0 0 16.57 14.73L19.69 12.94A1.2 1.2 0 0 0 20.29 11.89Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="gear-dot" d="M24 20A4 4 0 0 1 24 28A4 4 0 0 1 24 20Z" fill="currentColor"/>
+                </g>
+              </svg>
+              <span class="font-rounded text-[9.5px] font-medium leading-none mt-0.5">設定</span>
+              <span class="nav-dot w-1 h-1 rounded-full bg-ink mt-0.5 opacity-0 transition-opacity duration-200"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- iOS Safe Area 下部塗りつぶし（白） -->
+        <div class="w-full bg-white" style="height: var(--safe-bottom);"></div>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- ==================== 共通追加モーダル（3択セグメント付き） ==================== -->
+  <div id="addModal" onclick="if(event.target === this) closeAddModal()"
+    class="hidden fixed inset-0 z-40 bg-ink/25 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <div id="addModalPanel" class="w-full max-w-[480px] bg-white rounded-t-[26px] sm:rounded-[26px] p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-rounded font-bold text-base text-ink">アイテムを追加</h3>
+        <button type="button" onclick="closeAddModal()" aria-label="閉じる"
+          class="squishy w-8 h-8 rounded-full bg-iconbg flex items-center justify-center text-iconmono">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 3択セグメントボタン：追加先 -->
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-iconbg">
+        <button type="button" id="seg-list" onclick="selectAddTarget('list')"
+          class="squishy py-2 rounded-xl text-xs font-rounded font-bold">
+          買い物リスト
+        </button>
+        <button type="button" id="seg-planned" onclick="selectAddTarget('planned')"
+          class="squishy py-2 rounded-xl text-xs font-rounded font-bold">
+          買う予定
+        </button>
+        <button type="button" id="seg-staples" onclick="selectAddTarget('staples')"
+          class="squishy py-2 rounded-xl text-xs font-rounded font-bold">
+          定番
+        </button>
+      </div>
+
+      <form onsubmit="handleAddSubmit(event)" class="space-y-4">
+        <div>
+          <label for="itemNameInput" class="block text-xs font-medium text-inksub mb-1.5">品名</label>
+          <input id="itemNameInput" type="text" required placeholder="例：牛乳、玉ねぎ、キッチンペーパー"
+            class="w-full px-4 py-3 rounded-2xl bg-bgbase border border-gray-200/80 text-sm text-ink focus:outline-none focus:border-pink-300">
+        </div>
+
+        <div id="memoFieldWrap">
+          <label for="itemMemoInput" class="block text-xs font-medium text-inksub mb-1.5">メモ（任意）</label>
+          <input id="itemMemoInput" type="text" placeholder="例：特売のとき、詰め替え用、2本"
+            class="w-full px-4 py-3 rounded-2xl bg-bgbase border border-gray-200/80 text-sm text-ink focus:outline-none focus:border-pink-300">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-inksub mb-2">売り場カテゴリ</label>
+          <div id="addCategoryPills" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <button type="submit"
+          class="squishy w-full grad-main text-white font-rounded font-bold text-sm py-3.5 rounded-2xl">
+          追加する
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast"
+    class="fixed left-1/2 z-50 px-4 py-2.5 rounded-full bg-ink/90 text-white text-xs font-rounded font-medium shadow-lg pointer-events-none transition-all duration-300 toast-hidden flex items-center gap-2 whitespace-nowrap"
+    style="bottom: calc(98px + var(--safe-bottom));">
+    <svg id="toastIcon" class="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 6L9 17l-5-5"/>
+    </svg>
+    <span id="toastText">通知</span>
+  </div>
+
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. 売り場カテゴリ定義（単色ミニマル線画SVG・絵文字なし）
+    // ---------------------------------------------------------
+    const CATEGORIES = [
+      {
+        id: '野菜・果物',
+        label: '野菜・果物',
+        svg: `<svg class="w-5 h-5 icomo icomo-pulse-once" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <title>トマト</title>
+                <g class="icomo__all">
+                  <path class="icomo__line" pathLength="1" style="--d:0s;--w:3.8;--lo:2.1;--hi:4.8" d="M20 14L28 14A14 14 0 0 1 28 42L20 42A14 14 0 0 1 20 14Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="icomo__fill" pathLength="1" style="--d:0.14s" d="M24.43 4.87L26.66 9.39A1.2 1.2 0 0 0 27.56 10.05L32.56 10.77A0.48 0.48 0 0 1 32.82 11.58L29.21 15.1A1.2 1.2 0 0 0 28.86 16.17L29.71 21.14A0.48 0.48 0 0 1 29.02 21.64L24.56 19.29A1.2 1.2 0 0 0 23.44 19.29L18.98 21.64A0.48 0.48 0 0 1 18.29 21.14L19.14 16.17A1.2 1.2 0 0 0 18.79 15.1L15.18 11.58A0.48 0.48 0 0 1 15.44 10.77L20.44 10.05A1.2 1.2 0 0 0 21.34 9.39L23.57 4.87A0.48 0.48 0 0 1 24.43 4.87Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+                </g>
+              </svg>`
+      },
+      {
+        id: '肉・魚',
+        label: '肉・魚',
+        svg: `<svg class="w-5 h-5 icomo icomo-pulse-once" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <title>鶏</title>
+                <g class="icomo__all">
+                  <path class="icomo__fill" pathLength="1" style="--d:0.14s" d="M10.63 4.63L15.15 9.15A1.2 1.2 0 0 0 16.85 9.15L21.15 4.85A1.2 1.2 0 0 1 22.85 4.85L27.15 9.15A1.2 1.2 0 0 0 28.85 9.15L33.37 4.63A0.37 0.37 0 0 1 34 4.9L34 11.5A1.2 1.2 0 0 1 33.65 12.35L30.35 15.65A1.2 1.2 0 0 1 29.5 16L14.5 16A1.2 1.2 0 0 1 13.65 15.65L10.35 12.35A1.2 1.2 0 0 1 10 11.5L10 4.9A0.37 0.37 0 0 1 10.63 4.63Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+                  <path class="icomo__fill" pathLength="1" style="--d:0.28s" d="M32 21.14L43.1 27.49A0.59 0.59 0 0 1 43.1 28.51L32 34.86Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+                  <path class="icomo__line" pathLength="1" style="--d:0s;--w:3.8;--lo:2.1;--hi:4.8" d="M12 24A10 10 0 0 1 32 24L32 38A4 4 0 0 1 28 42L9.91 42A2.82 2.82 0 0 1 7.24 38.29Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="icomo__fill" pathLength="1" style="--d:0.42s" d="M22 24A2 2 0 0 1 22 28A2 2 0 0 1 22 24Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+                </g>
+              </svg>`
+      },
+      {
+        id: '冷蔵・乳製品',
+        label: '冷蔵・乳製品',
+        svg: `<svg class="w-5 h-5 icomo icomo-pulse-once" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <title>牛乳</title>
+                <g class="icomo__all">
+                  <path class="icomo__line" pathLength="1" style="--d:0.14s;--w:3.8;--lo:2.1;--hi:4.8" d="M8 20L40 20M28 20L28 42" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="icomo__line" pathLength="1" style="--d:0s;--w:3.8;--lo:2.1;--hi:4.8" d="M14.8 6L33.2 6A0.8 0.8 0 0 1 34 6.8L34 11.73A0.8 0.8 0 0 0 34.16 12.21L39.84 19.79A0.8 0.8 0 0 1 40 20.27L40 41.2A0.8 0.8 0 0 1 39.2 42L8.8 42A0.8 0.8 0 0 1 8 41.2L8 20.27A0.8 0.8 0 0 1 8.16 19.79L13.84 12.21A0.8 0.8 0 0 0 14 11.73L14 6.8A0.8 0.8 0 0 1 14.8 6Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+              </svg>`
+      },
+      {
+        id: '常温・調味料',
+        label: '常温・調味料',
+        svg: `<svg class="w-5 h-5 icomo icomo-pulse-once" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <title>ペットボトル</title>
+                <g class="icomo__all">
+                  <path class="icomo__line" pathLength="1" style="--d:0s;--w:3.8;--lo:2.1;--hi:4.8" d="M20 10L28 10L28 10.34A4 4 0 0 0 29.17 13.17L32.83 16.83A4 4 0 0 1 34 19.66L34 20.34A4 4 0 0 1 32.83 23.17L31.17 24.83A4 4 0 0 0 30 27.66L30 30.34A4 4 0 0 0 31.17 33.17L32.83 34.83A4 4 0 0 1 34 37.66L34 38A4 4 0 0 1 30 42L18 42A4 4 0 0 1 14 38L14 37.66A4 4 0 0 1 15.17 34.83L16.83 33.17A4 4 0 0 0 18 30.34L18 27.66A4 4 0 0 0 16.83 24.83L15.17 23.17A4 4 0 0 1 14 20.34L14 19.66A4 4 0 0 1 15.17 16.83L18.83 13.17A4 4 0 0 0 20 10.34Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="icomo__fill" pathLength="1" style="--d:0.14s" d="M19.2 4L28.8 4A1.2 1.2 0 0 1 30 5.2L30 8.8A1.2 1.2 0 0 1 28.8 10L19.2 10A1.2 1.2 0 0 1 18 8.8L18 5.2A1.2 1.2 0 0 1 19.2 4Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+                </g>
+              </svg>`
+      },
+      {
+        id: '日用品',
+        label: '日用品',
+        svg: `<svg class="w-5 h-5 icomo icomo-pulse-once" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <title>トイレットペーパー</title>
+                <g class="icomo__all">
+                  <path class="icomo__line" pathLength="1" style="--d:0.42s;--w:3.8;--lo:2.1;--hi:4.8" d="M24 34L42 34" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="icomo__line" pathLength="1" style="--d:0s;--w:3.8;--lo:2.1;--hi:4.8" d="M16 8L32 8A10 10 0 0 1 42 18L42 38A4 4 0 0 1 38 42L28 42A4 4 0 0 1 24 38L24 24" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="icomo__line" pathLength="1" style="--d:0.14s;--w:3.8;--lo:2.1;--hi:4.8" d="M16 8A10 10 0 0 1 16 28A10 10 0 0 1 16 8Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="icomo__fill" pathLength="1" style="--d:0.28s" d="M16 15A3 3 0 0 1 16 21A3 3 0 0 1 16 15Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+                </g>
+              </svg>`
+      },
+      {
+        id: 'その他',
+        label: 'その他',
+        svg: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+              </svg>`
+      }
+    ];
+
+    const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+    // ---------------------------------------------------------
+    // 2. ストレージキー & 初期デモデータ
+    // ---------------------------------------------------------
+    const STORAGE_KEYS = {
+      items: 'couple_shopping_items_v2',
+      planned: 'couple_shopping_planned_v2',
+      staples: 'couple_shopping_staples_v2',
+      notify: 'couple_shopping_notify_v2',
+      gasUrl: 'couple_shopping_gas_url_v2'
+    };
+
+    const DEFAULT_ITEMS = [
+      { id: 'd1', name: '玉ねぎ', memo: '3個入り', category: '野菜・果物', checked: false },
+      { id: 'd2', name: 'にんじん', memo: '', category: '野菜・果物', checked: true },
+      { id: 'd3', name: '豚バラ肉', memo: '300gくらい', category: '肉・魚', checked: false },
+      { id: 'd4', name: '牛乳', memo: '1L 2本', category: '冷蔵・乳製品', checked: false },
+      { id: 'd5', name: '卵', memo: '10個パック', category: '冷蔵・乳製品', checked: true },
+      { id: 'd6', name: 'トイレットペーパー', memo: 'ダブル', category: '日用品', checked: false }
+    ];
+
+    const DEFAULT_PLANNED = [
+      { id: 'p1', name: 'しょうゆ', memo: '特売のときに', category: '常温・調味料' },
+      { id: 'p2', name: '食器用洗剤', memo: '詰め替え用', category: '日用品' },
+      { id: 'p3', name: 'オリーブオイル', memo: 'あと1/3くらい', category: '常温・調味料' }
+    ];
+
+    const DEFAULT_STAPLES = [
+      { id: 's1', name: '牛乳', category: '冷蔵・乳製品' },
+      { id: 's2', name: '卵', category: '冷蔵・乳製品' },
+      { id: 's3', name: '食パン', category: '常温・調味料' },
+      { id: 's4', name: '納豆', category: '冷蔵・乳製品' },
+      { id: 's5', name: '玉ねぎ', category: '野菜・果物' },
+      { id: 's6', name: 'バナナ', category: '野菜・果物' },
+      { id: 's7', name: '鶏むね肉', category: '肉・魚' },
+      { id: 's8', name: 'キッチンペーパー', category: '日用品' }
+    ];
+
+    // ---------------------------------------------------------
+    // 3. アプリ状態管理
+    // ---------------------------------------------------------
+    const state = {
+      activeTab: 'list',
+      items: [],
+      planned: [],
+      staples: [],
+      notifyEnabled: true,
+      gasUrl: '',
+      openCategories: Object.fromEntries(CATEGORIES.map(c => [c.id, true])),
+      plannedFilter: 'すべて',
+      stapleFilter: 'すべて',
+      stapleEditMode: false,
+      addTarget: 'list',
+      selectedCategory: '野菜・果物',
+      isSyncing: false
+    };
+
+    let toastTimer = null;
+    let cartAnimTimer = null;
+    let plannedAnimTimer = null;
+    let staplesAnimTimer = null;
+    let settingsAnimTimer = null;
+    let bellAnimTimer = null;
+    let fabAnimTimer = null;
+    let lastCheckedItemId = null;
+
+    // ---------------------------------------------------------
+    // 4. ユーティリティ
+    // ---------------------------------------------------------
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCategoryMeta(catId) {
+      return CATEGORY_MAP[catId] || CATEGORY_MAP['その他'];
+    }
+
+    function getFormattedToday() {
+      const now = new Date();
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      return `${now.getMonth() + 1}月${now.getDate()}日（${days[now.getDay()]}）`;
+    }
+
+    function loadState() {
+      try {
+        const savedItems = localStorage.getItem(STORAGE_KEYS.items);
+        const savedPlanned = localStorage.getItem(STORAGE_KEYS.planned);
+        const savedStaples = localStorage.getItem(STORAGE_KEYS.staples);
+        const savedNotify = localStorage.getItem(STORAGE_KEYS.notify);
+        const savedGasUrl = localStorage.getItem(STORAGE_KEYS.gasUrl);
+
+        state.items = savedItems ? JSON.parse(savedItems) : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        state.planned = savedPlanned ? JSON.parse(savedPlanned) : JSON.parse(JSON.stringify(DEFAULT_PLANNED));
+        state.staples = savedStaples ? JSON.parse(savedStaples) : JSON.parse(JSON.stringify(DEFAULT_STAPLES));
+        state.notifyEnabled = savedNotify !== null ? savedNotify === 'true' : true;
+        state.gasUrl = savedGasUrl ? savedGasUrl.trim() : '';
+      } catch (err) {
+        console.error('状態読み込みエラー:', err);
+        state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        state.planned = JSON.parse(JSON.stringify(DEFAULT_PLANNED));
+        state.staples = JSON.parse(JSON.stringify(DEFAULT_STAPLES));
+        state.notifyEnabled = true;
+        state.gasUrl = '';
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.items, JSON.stringify(state.items));
+        localStorage.setItem(STORAGE_KEYS.planned, JSON.stringify(state.planned));
+        localStorage.setItem(STORAGE_KEYS.staples, JSON.stringify(state.staples));
+        localStorage.setItem(STORAGE_KEYS.notify, String(state.notifyEnabled));
+        localStorage.setItem(STORAGE_KEYS.gasUrl, state.gasUrl);
+      } catch (err) {
+        console.error('状態保存エラー:', err);
+      }
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      const toastIcon = document.getElementById('toastIcon');
+      if (!toast || !toastText) return;
+
+      toastText.textContent = message;
+      toastIcon.innerHTML = isError
+        ? '<path d="M12 8v4m0 4h.01"/><circle cx="12" cy="12" r="9"/>'
+        : '<path d="M20 6L9 17l-5-5"/>';
+
+      toast.classList.remove('toast-hidden');
+      toast.classList.add('toast-visible');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('toast-visible');
+        toast.classList.add('toast-hidden');
+      }, 2400);
+    }
+
+    // ---------------------------------------------------------
+    // 5. ヘッダー・通知トグル・タブ切り替え
+    // ---------------------------------------------------------
+    function updateHeader() {
+      const titleEl = document.getElementById('headerTitle');
+      const subtitleEl = document.getElementById('headerSubtitle');
+      const modeBadge = document.getElementById('modeBadge');
+
+      const meta = {
+        list: { title: '買い物リスト', sub: `${getFormattedToday()} のお買い物` },
+        planned: { title: '買う予定', sub: 'あとで補充したいものメモ' },
+        staples: { title: 'よく買うもの', sub: 'ワンタップでリストへ追加' },
+        settings: { title: '設定', sub: 'スプレッドシート・LINE連携' }
+      }[state.activeTab];
+
+      titleEl.textContent = meta.title;
+      subtitleEl.textContent = meta.sub;
+
+      if (state.gasUrl) {
+        modeBadge.textContent = '共有中';
+        modeBadge.className = 'text-[10px] font-rounded font-bold px-2 py-0.5 rounded-full grad-soft text-ink flex-shrink-0';
+      } else {
+        modeBadge.textContent = 'デモ';
+        modeBadge.className = 'text-[10px] font-rounded font-medium px-2 py-0.5 rounded-full bg-iconbg text-inksub flex-shrink-0';
+      }
+    }
+
+    function renderNotifyToggle(triggerBellAnim = false) {
+      const btn = document.getElementById('headerNotifyBtn');
+      const label = document.getElementById('headerNotifyLabel');
+      const bell = document.getElementById('headerBellIcon');
+      const hint = document.getElementById('completeNotifyHint');
+
+      btn.setAttribute('aria-checked', String(state.notifyEnabled));
+      label.textContent = state.notifyEnabled ? '通知 ON' : '通知 OFF';
+
+      if (state.notifyEnabled) {
+        label.classList.remove('text-inksub');
+        label.classList.add('text-ink');
+        bell.classList.remove('text-inksub/70');
+        bell.classList.add('text-ink');
+        if (hint) hint.textContent = 'LINE通知あり';
+      } else {
+        label.classList.remove('text-ink');
+        label.classList.add('text-inksub');
+        bell.classList.remove('text-ink');
+        bell.classList.add('text-inksub/70');
+        if (hint) hint.textContent = '通知なしで完了';
+      }
+
+      if (triggerBellAnim && state.notifyEnabled) {
+        bell.classList.remove('bell-ring');
+        void bell.getBoundingClientRect(); // SVGでも確実に再発火させる
+        bell.classList.add('bell-ring');
+        clearTimeout(bellAnimTimer);
+        bellAnimTimer = setTimeout(() => bell.classList.remove('bell-ring'), 600);
+      }
+    }
+
+    function toggleNotify() {
+      state.notifyEnabled = !state.notifyEnabled;
+      saveState();
+      renderNotifyToggle(true);
+      showToast(state.notifyEnabled ? '完了時にLINE通知を送ります' : '完了時のLINE通知をオフにしました');
+    }
+
+    function triggerCartAnimation() {
+      const cartIcon = document.getElementById('navCartIcon');
+      if (!cartIcon) return;
+      cartIcon.classList.remove('cart-animating');
+      void cartIcon.getBoundingClientRect(); // SVGでも確実にリフローさせる
+      requestAnimationFrame(() => {
+        cartIcon.classList.add('cart-animating');
+      });
+      clearTimeout(cartAnimTimer);
+      cartAnimTimer = setTimeout(() => {
+        cartIcon.classList.remove('cart-animating');
+      }, 720);
+    }
+
+    function triggerPlannedAnimation() {
+      const plannedIcon = document.getElementById('navPlannedIcon');
+      if (!plannedIcon) return;
+      plannedIcon.classList.remove('cal-animating');
+      void plannedIcon.getBoundingClientRect();
+      requestAnimationFrame(() => {
+        plannedIcon.classList.add('cal-animating');
+      });
+      clearTimeout(plannedAnimTimer);
+      plannedAnimTimer = setTimeout(() => {
+        plannedIcon.classList.remove('cal-animating');
+      }, 680);
+    }
+
+    function triggerStaplesAnimation() {
+      const staplesIcon = document.getElementById('navStaplesIcon');
+      if (!staplesIcon) return;
+      staplesIcon.classList.remove('star-animating');
+      void staplesIcon.getBoundingClientRect();
+      requestAnimationFrame(() => {
+        staplesIcon.classList.add('star-animating');
+      });
+      clearTimeout(staplesAnimTimer);
+      staplesAnimTimer = setTimeout(() => {
+        staplesIcon.classList.remove('star-animating');
+      }, 680);
+    }
+
+    function triggerSettingsAnimation() {
+      const settingsIcon = document.getElementById('navSettingsIcon');
+      if (!settingsIcon) return;
+      settingsIcon.classList.remove('gear-animating');
+      void settingsIcon.getBoundingClientRect();
+      requestAnimationFrame(() => {
+        settingsIcon.classList.add('gear-animating');
+      });
+      clearTimeout(settingsAnimTimer);
+      settingsAnimTimer = setTimeout(() => {
+        settingsIcon.classList.remove('gear-animating');
+      }, 700);
+    }
+
+    function triggerFabAnimation() {
+      const fabBtn = document.getElementById('fabAddBtn');
+      if (!fabBtn) return;
+      fabBtn.classList.remove('fab-animating');
+      void fabBtn.getBoundingClientRect();
+      requestAnimationFrame(() => {
+        fabBtn.classList.add('fab-animating');
+      });
+      clearTimeout(fabAnimTimer);
+      fabAnimTimer = setTimeout(() => {
+        fabBtn.classList.remove('fab-animating');
+      }, 600);
+    }
+
+    function switchTab(tab, animateCart = true) {
+      state.activeTab = tab;
+      const tabs = ['list', 'planned', 'staples', 'settings'];
+
+      tabs.forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const navBtn = document.getElementById(`nav-${t}`);
+        const dot = navBtn ? navBtn.querySelector('.nav-dot') : null;
+        const isActive = t === tab;
+
+        if (view) view.classList.toggle('hidden', !isActive);
+        if (navBtn) {
+          navBtn.classList.toggle('text-ink', isActive);
+          navBtn.classList.toggle('text-navinactive', !isActive);
+        }
+        if (dot) {
+          dot.classList.toggle('opacity-0', !isActive);
+        }
+      });
+
+      updateHeader();
+      if (tab === 'list') {
+        renderList();
+        if (animateCart) triggerCartAnimation();
+      }
+      if (tab === 'planned') {
+        renderPlanned();
+        triggerPlannedAnimation();
+      }
+      if (tab === 'staples') {
+        renderStaples();
+        triggerStaplesAnimation();
+      }
+      if (tab === 'settings') {
+        renderSettings();
+        triggerSettingsAnimation();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 6. ページ1：買い物リスト描画・操作
+    // ---------------------------------------------------------
+    function renderList() {
+      const container = document.getElementById('categoryListContainer');
+      const emptyState = document.getElementById('emptyListState');
+      const completeBar = document.getElementById('completeBar');
+      const completeBtnText = document.getElementById('completeBtnText');
+      const statChecked = document.getElementById('statChecked');
+      const statTotal = document.getElementById('statTotal');
+      const progressBar = document.getElementById('progressBar');
+      const statRemainingText = document.getElementById('statRemainingText');
+      const statPercentText = document.getElementById('statPercentText');
+
+      const total = state.items.length;
+      const checkedCount = state.items.filter(i => i.checked).length;
+      const remaining = total - checkedCount;
+      const percent = total > 0 ? Math.round((checkedCount / total) * 100) : 0;
+
+      if (statChecked) statChecked.textContent = checkedCount;
+      if (statTotal) statTotal.textContent = total;
+      if (progressBar) progressBar.style.width = `${percent}%`;
+      if (statRemainingText) statRemainingText.textContent = remaining > 0 ? `あと ${remaining} 点` : (total > 0 ? 'すべてカゴに入りました' : 'あと 0 点');
+      if (statPercentText) statPercentText.textContent = `${percent}%`;
+
+      if (completeBar) {
+        completeBar.classList.toggle('hidden', checkedCount === 0);
+      }
+      if (completeBtnText) {
+        completeBtnText.textContent = `購入を完了する（${checkedCount}点）`;
+      }
+
+      if (total === 0) {
+        if (container) container.innerHTML = '';
+        if (emptyState) emptyState.classList.remove('hidden');
+        return;
+      }
+
+      if (emptyState) emptyState.classList.add('hidden');
+
+      // 売り場カテゴリごとにグループ化して描画
+      const groupedHtml = CATEGORIES.map(cat => {
+        const catItems = state.items.filter(i => (CATEGORY_MAP[i.category] ? i.category : 'その他') === cat.id);
+        if (catItems.length === 0) return '';
+
+        const catChecked = catItems.filter(i => i.checked).length;
+        const isOpen = state.openCategories[cat.id] !== false;
+
+        const itemsHtml = catItems.map(item => `
+          <div onclick="toggleItemCheck('${escapeHtml(item.id)}')"
+            class="squishy-soft flex items-center justify-between gap-3 py-3 px-4 border-t border-gray-100/80 cursor-pointer active:bg-bgbase/70 ${item.checked ? 'item-checked' : ''}">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <span class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 transition ${item.checked ? 'grad-main border-transparent' : 'border-[1.8px] border-navinactive/60 bg-white'} ${String(lastCheckedItemId) === String(item.id) ? 'jelly-pop' : ''}">
+                ${item.checked ? `
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6L9 17l-5-5"/>
+                  </svg>
+                ` : ''}
+              </span>
+              <div class="min-w-0">
+                <span class="item-label font-rounded font-medium text-sm text-ink inline-block max-w-full truncate align-bottom">${escapeHtml(item.name)}</span>
+                ${item.memo ? `<p class="item-memo text-[11px] text-inksub truncate mt-0.5">${escapeHtml(item.memo)}</p>` : ''}
+              </div>
+            </div>
+            <button type="button" onclick="event.stopPropagation(); deleteItem('${escapeHtml(item.id)}')" aria-label="削除"
+              class="squishy w-7 h-7 rounded-full hover:bg-iconbg flex items-center justify-center text-inksub/70 hover:text-ink flex-shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-white rounded-[20px] shadow-card overflow-hidden">
+            <button type="button" onclick="toggleCategory('${escapeHtml(cat.id)}')"
+              class="squishy-soft w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left active:bg-bgbase/50">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-iconbg flex items-center justify-center text-iconmono flex-shrink-0">
+                  ${cat.svg}
+                </div>
+                <div class="min-w-0">
+                  <p class="font-rounded font-bold text-sm text-ink truncate">${escapeHtml(cat.label)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <span class="text-[11px] font-rounded font-bold px-2.5 py-0.5 rounded-full bg-iconbg text-inksub">
+                  ${catChecked}/${catItems.length}
+                </span>
+                <svg class="w-4 h-4 text-inksub transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9l6 6 6-6"/>
+                </svg>
+              </div>
+            </button>
+            <div class="accordion-body" style="max-height: ${isOpen ? (catItems.length * 80 + 16) + 'px' : '0px'}; opacity: ${isOpen ? '1' : '0'};">
+              ${itemsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (container) container.innerHTML = groupedHtml;
+    }
+
+    function toggleCategory(catId) {
+      state.openCategories[catId] = !(state.openCategories[catId] !== false);
+      renderList();
+    }
+
+    async function toggleItemCheck(id) {
+      const item = state.items.find(i => String(i.id) === String(id));
+      if (!item) return;
+
+      item.checked = !item.checked;
+      lastCheckedItemId = item.id;
+      saveState();
+      renderList();
+      setTimeout(() => { lastCheckedItemId = null; }, 500);
+
+      if (item.checked) {
+        triggerCartAnimation();
+      }
+
+      if (state.gasUrl) {
+        await postToGAS({ action: 'toggle', id: item.id, checked: item.checked });
+      }
+    }
+
+    function deleteItem(id) {
+      const target = state.items.find(i => String(i.id) === String(id));
+      state.items = state.items.filter(i => String(i.id) !== String(id));
+      saveState();
+      renderList();
+      if (target) showToast(`「${target.name}」を削除しました`);
+    }
+
+    async function completeShopping() {
+      const checkedItems = state.items.filter(i => i.checked);
+      if (checkedItems.length === 0) return;
+
+      const btn = document.getElementById('completeBtn');
+      if (btn) btn.disabled = true;
+
+      try {
+        if (state.gasUrl) {
+          await postToGAS({ action: 'complete', notify: state.notifyEnabled });
+        }
+        state.items = state.items.filter(i => !i.checked);
+        saveState();
+        renderList();
+        triggerCartAnimation();
+
+        if (state.notifyEnabled) {
+          showToast(state.gasUrl ? `完了しました（LINE通知を送信）` : `完了しました（デモ：通知ON）`);
+        } else {
+          showToast('通知なしで買い物を完了しました');
+        }
+      } catch (err) {
+        console.error('完了処理エラー:', err);
+        showToast('完了処理に失敗しました', true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 7. ページ2：買う予定リスト描画・操作
+    // ---------------------------------------------------------
+    function setPlannedFilter(cat) {
+      state.plannedFilter = cat;
+      renderPlanned();
+    }
+
+    function renderPlanned() {
+      const countBadge = document.getElementById('plannedCountBadge');
+      const chipsEl = document.getElementById('plannedFilterChips');
+      const container = document.getElementById('plannedContainer');
+
+      countBadge.textContent = `${state.planned.length}件`;
+
+      const filters = ['すべて', ...CATEGORIES.map(c => c.id)];
+      chipsEl.innerHTML = filters.map(cat => {
+        const active = state.plannedFilter === cat;
+        return `
+          <button type="button" onclick="setPlannedFilter('${escapeHtml(cat)}')"
+            class="squishy px-3.5 py-1.5 rounded-full text-xs font-rounded font-bold flex-shrink-0 ${active ? 'grad-main text-white shadow-sm' : 'bg-white text-inksub shadow-card'}">
+            ${escapeHtml(cat)}
+          </button>
+        `;
+      }).join('');
+
+      const filtered = state.plannedFilter === 'すべて'
+        ? state.planned
+        : state.planned.filter(item => item.category === state.plannedFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-[20px] p-8 shadow-card text-center space-y-3">
+            <p class="font-rounded font-bold text-sm text-ink">買う予定のアイテムはありません</p>
+            <p class="text-xs text-inksub">すぐ買わなくていい補充メモを「＋」から追加できます</p>
+            <button type="button" onclick="openAddModal('planned')"
+              class="squishy grad-main text-white font-rounded font-bold text-xs px-4 py-2.5 rounded-full">
+              予定を追加する
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const catMeta = getCategoryMeta(item.category);
+        return `
+          <div class="bg-white rounded-[20px] p-4 shadow-card flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-xl bg-iconbg flex items-center justify-center text-iconmono flex-shrink-0">
+                ${catMeta.svg}
+              </div>
+              <div class="min-w-0">
+                <p class="font-rounded font-bold text-sm text-ink truncate">${escapeHtml(item.name)}</p>
+                <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                  <span class="text-[10px] font-rounded font-medium px-2 py-0.5 rounded-full bg-iconbg text-inksub">${escapeHtml(catMeta.label)}</span>
+                  ${item.memo ? `<span class="text-[11px] text-inksub truncate">${escapeHtml(item.memo)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button type="button" onclick="movePlannedToList('${escapeHtml(item.id)}')"
+                class="squishy grad-main text-white font-rounded font-bold text-[11px] px-3 py-2 rounded-full whitespace-nowrap">
+                リストへ
+              </button>
+              <button type="button" onclick="deletePlanned('${escapeHtml(item.id)}')" aria-label="削除"
+                class="squishy w-8 h-8 rounded-full bg-iconbg flex items-center justify-center text-inksub hover:text-ink">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function movePlannedToList(id) {
+      const item = state.planned.find(p => String(p.id) === String(id));
+      if (!item) return;
+
+      const newItem = {
+        id: String(Date.now()),
+        name: item.name,
+        memo: item.memo || '',
+        category: item.category || 'その他',
+        checked: false
+      };
+
+      state.planned = state.planned.filter(p => String(p.id) !== String(id));
+      state.items.push(newItem);
+      state.openCategories[newItem.category] = true;
+      saveState();
+      renderPlanned();
+      triggerCartAnimation();
+      showToast(`「${item.name}」を買い物リストへ移動しました`);
+
+      if (state.gasUrl) {
+        await postToGAS({ action: 'add', name: newItem.name, category: newItem.category });
+      }
+    }
+
+    function deletePlanned(id) {
+      const item = state.planned.find(p => String(p.id) === String(id));
+      state.planned = state.planned.filter(p => String(p.id) !== String(id));
+      saveState();
+      renderPlanned();
+      if (item) showToast(`「${item.name}」を予定から削除しました`);
+    }
+
+    // ---------------------------------------------------------
+    // 8. ページ3：よく買うもの（定番）描画・操作
+    // ---------------------------------------------------------
+    function setStapleFilter(cat) {
+      state.stapleFilter = cat;
+      renderStaples();
+    }
+
+    function toggleStapleEditMode() {
+      state.stapleEditMode = !state.stapleEditMode;
+      const btn = document.getElementById('stapleEditBtn');
+      if (btn) {
+        btn.textContent = state.stapleEditMode ? '完了' : '整理';
+        btn.className = state.stapleEditMode
+          ? 'squishy px-3 py-1.5 rounded-full text-[11px] font-rounded font-bold grad-main text-white shadow-sm flex-shrink-0'
+          : 'squishy px-3 py-1.5 rounded-full text-[11px] font-rounded font-bold bg-white text-inksub shadow-card flex-shrink-0';
+      }
+      renderStaples();
+    }
+
+    function renderStaples() {
+      const chipsEl = document.getElementById('stapleFilterChips');
+      const container = document.getElementById('staplesContainer');
+
+      const filters = ['すべて', ...CATEGORIES.map(c => c.id)];
+      chipsEl.innerHTML = filters.map(cat => {
+        const active = state.stapleFilter === cat;
+        return `
+          <button type="button" onclick="setStapleFilter('${escapeHtml(cat)}')"
+            class="squishy px-3.5 py-1.5 rounded-full text-xs font-rounded font-bold flex-shrink-0 ${active ? 'grad-main text-white shadow-sm' : 'bg-white text-inksub shadow-card'}">
+            ${escapeHtml(cat)}
+          </button>
+        `;
+      }).join('');
+
+      const filtered = state.stapleFilter === 'すべて'
+        ? state.staples
+        : state.staples.filter(s => s.category === state.stapleFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-[20px] p-8 shadow-card text-center space-y-3">
+            <p class="font-rounded font-bold text-sm text-ink">定番アイテムがありません</p>
+            <p class="text-xs text-inksub">よく買うものを「＋」から登録しておくと便利です</p>
+            <button type="button" onclick="openAddModal('staples')"
+              class="squishy grad-main text-white font-rounded font-bold text-xs px-4 py-2.5 rounded-full">
+              定番を登録する
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const activeNames = new Set(state.items.map(i => i.name.trim()));
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 gap-3">
+          ${filtered.map(staple => {
+            const catMeta = getCategoryMeta(staple.category);
+            const alreadyInList = activeNames.has(staple.name.trim());
+
+            if (state.stapleEditMode) {
+              return `
+                <div class="bg-white rounded-[20px] p-3.5 shadow-card flex items-center justify-between gap-2 border border-pink-100">
+                  <div class="min-w-0">
+                    <p class="font-rounded font-bold text-sm text-ink truncate">${escapeHtml(staple.name)}</p>
+                    <p class="text-[10px] text-inksub mt-0.5 truncate">${escapeHtml(catMeta.label)}</p>
+                  </div>
+                  <button type="button" onclick="deleteStaple('${escapeHtml(staple.id)}')" aria-label="定番から削除"
+                    class="squishy w-7 h-7 rounded-full bg-iconbg text-inksub hover:text-ink flex items-center justify-center flex-shrink-0">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+              `;
+            }
+
+            return `
+              <button type="button" onclick="addStapleToList('${escapeHtml(staple.id)}')" ${alreadyInList ? 'disabled' : ''}
+                class="squishy bg-white rounded-[20px] p-3.5 shadow-card text-left flex flex-col justify-between gap-2.5 ${alreadyInList ? 'opacity-60' : 'hover:shadow-md'}">
+                <div class="flex items-center justify-between w-full">
+                  <div class="w-8 h-8 rounded-xl bg-iconbg flex items-center justify-center text-iconmono">
+                    ${catMeta.svg}
+                  </div>
+                  <span class="text-[10px] font-rounded font-bold px-2 py-0.5 rounded-full ${alreadyInList ? 'bg-iconbg text-inksub' : 'grad-soft text-ink'}">
+                    ${alreadyInList ? '追加済み' : '＋ 追加'}
+                  </span>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-rounded font-bold text-sm text-ink truncate">${escapeHtml(staple.name)}</p>
+                  <p class="text-[10px] text-inksub mt-0.5 truncate">${escapeHtml(catMeta.label)}</p>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function addStapleToList(id) {
+      const staple = state.staples.find(s => String(s.id) === String(id));
+      if (!staple) return;
+
+      const exists = state.items.some(i => i.name.trim() === staple.name.trim());
+      if (exists) {
+        showToast(`「${staple.name}」はすでにリストにあります`);
+        return;
+      }
+
+      const newItem = {
+        id: String(Date.now()),
+        name: staple.name,
+        memo: '',
+        category: staple.category || 'その他',
+        checked: false
+      };
+
+      state.items.push(newItem);
+      state.openCategories[newItem.category] = true;
+      saveState();
+      renderStaples();
+      triggerCartAnimation();
+      showToast(`「${staple.name}」をリストに追加しました`);
+
+      if (state.gasUrl) {
+        await postToGAS({ action: 'add', name: newItem.name, category: newItem.category });
+      }
+    }
+
+    function deleteStaple(id) {
+      const staple = state.staples.find(s => String(s.id) === String(id));
+      state.staples = state.staples.filter(s => String(s.id) !== String(id));
+      saveState();
+      renderStaples();
+      if (staple) showToast(`「${staple.name}」を定番から削除しました`);
+    }
+
+    // ---------------------------------------------------------
+    // 9. ページ4：設定・GAS連携
+    // ---------------------------------------------------------
+    function renderSettings() {
+      const input = document.getElementById('gasUrlInput');
+      const statusText = document.getElementById('gasStatusText');
+      if (input) input.value = state.gasUrl;
+      if (statusText) {
+        statusText.textContent = state.gasUrl
+          ? 'GAS連携中（スプレッドシート＆LINE通知が有効）'
+          : '未設定（デモモード：ローカル保存で動作）';
+      }
+    }
+
+    async function saveGasUrl() {
+      const input = document.getElementById('gasUrlInput');
+      const url = input ? input.value.trim() : '';
+      if (!url) {
+        showToast('GASのURLを入力してください', true);
+        return;
+      }
+      if (!url.startsWith('https://')) {
+        showToast('https:// から始まるURLを入力してください', true);
+        return;
+      }
+      state.gasUrl = url;
+      saveState();
+      updateHeader();
+      renderSettings();
+      triggerSettingsAnimation();
+      await syncFromGAS(true);
+    }
+
+    function clearGasUrl() {
+      state.gasUrl = '';
+      saveState();
+      updateHeader();
+      renderSettings();
+      showToast('GAS連携を解除しました（デモモード）');
+    }
+
+    function resetDemoData() {
+      state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      state.planned = JSON.parse(JSON.stringify(DEFAULT_PLANNED));
+      state.staples = JSON.parse(JSON.stringify(DEFAULT_STAPLES));
+      saveState();
+      renderList();
+      renderPlanned();
+      renderStaples();
+      showToast('デモデータを初期状態に戻しました');
+    }
+
+    async function syncFromGAS(manual = false) {
+      if (!state.gasUrl) {
+        if (manual) showToast('デモモードで動作中です（設定からGAS連携可能）');
+        return;
+      }
+      if (state.isSyncing) return;
+
+      state.isSyncing = true;
+      const syncIcon = document.getElementById('syncIcon');
+      if (syncIcon) syncIcon.classList.add('animate-spin-sync');
+
+      try {
+        const res = await fetch(state.gasUrl, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          state.items = data.map(row => ({
+            id: String(row.id),
+            name: String(row.name || ''),
+            memo: String(row.memo || ''),
+            category: CATEGORY_MAP[row.category] ? row.category : 'その他',
+            checked: Boolean(row.checked)
+          }));
+          saveState();
+          if (state.activeTab === 'list') renderList();
+          if (state.activeTab === 'staples') renderStaples();
+          if (manual) showToast('スプレッドシートと同期しました');
+        }
+      } catch (err) {
+        console.error('GAS同期エラー:', err);
+        if (manual) showToast('同期に失敗しました。URLを確認してください', true);
+      } finally {
+        state.isSyncing = false;
+        if (syncIcon) syncIcon.classList.remove('animate-spin-sync');
+      }
+    }
+
+    async function postToGAS(payload) {
+      if (!state.gasUrl) return;
+      try {
+        await fetch(state.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.error('GAS送信エラー:', err);
+        showToast('サーバーへの送信に失敗しました', true);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 10. 共通追加モーダル
+    // ---------------------------------------------------------
+    function openAddModal(defaultTarget) {
+      triggerFabAnimation();
+      const target = defaultTarget || (['list', 'planned', 'staples'].includes(state.activeTab) ? state.activeTab : 'list');
+      selectAddTarget(target);
+      renderCategoryPills();
+
+      const modal = document.getElementById('addModal');
+      const panel = document.getElementById('addModalPanel');
+      const nameInput = document.getElementById('itemNameInput');
+      const memoInput = document.getElementById('itemMemoInput');
+
+      if (nameInput) nameInput.value = '';
+      if (memoInput) memoInput.value = '';
+      modal.classList.remove('hidden');
+
+      if (panel) {
+        panel.classList.remove('modal-squish-in');
+        void panel.offsetWidth;
+        panel.classList.add('modal-squish-in');
+      }
+
+      setTimeout(() => {
+        if (nameInput) nameInput.focus();
+      }, 60);
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('addModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function selectAddTarget(target) {
+      state.addTarget = target;
+      ['list', 'planned', 'staples'].forEach(t => {
+        const btn = document.getElementById(`seg-${t}`);
+        if (!btn) return;
+        const active = t === target;
+        btn.className = active
+          ? 'squishy py-2 rounded-xl text-xs font-rounded font-bold bg-white text-ink shadow-sm'
+          : 'squishy py-2 rounded-xl text-xs font-rounded font-bold text-inksub';
+      });
+
+      const memoWrap = document.getElementById('memoFieldWrap');
+      if (memoWrap) {
+        memoWrap.classList.toggle('hidden', target === 'staples');
+      }
+    }
+
+    function selectCategory(catId) {
+      state.selectedCategory = catId;
+      renderCategoryPills();
+    }
+
+    function renderCategoryPills() {
+      const wrap = document.getElementById('addCategoryPills');
+      if (!wrap) return;
+      wrap.innerHTML = CATEGORIES.map(cat => {
+        const active = state.selectedCategory === cat.id;
+        return `
+          <button type="button" onclick="selectCategory('${escapeHtml(cat.id)}')"
+            class="squishy px-3 py-1.5 rounded-full text-xs font-rounded font-bold ${active ? 'grad-main text-white shadow-sm' : 'bg-iconbg text-inksub'}">
+            ${escapeHtml(cat.label)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    async function handleAddSubmit(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('itemNameInput');
+      const memoInput = document.getElementById('itemMemoInput');
+      const name = nameInput ? nameInput.value.trim() : '';
+      const memo = memoInput ? memoInput.value.trim() : '';
+      if (!name) return;
+
+      const id = String(Date.now());
+      const category = state.selectedCategory || 'その他';
+
+      if (state.addTarget === 'list') {
+        const newItem = { id, name, memo, category, checked: false };
+        state.items.push(newItem);
+        state.openCategories[category] = true;
+        saveState();
+        closeAddModal();
+        if (state.activeTab === 'list') renderList();
+        triggerCartAnimation();
+        showToast(`「${name}」を買い物リストに追加しました`);
+        if (state.gasUrl) {
+          await postToGAS({ action: 'add', name, category });
+        }
+      } else if (state.addTarget === 'planned') {
+        state.planned.push({ id, name, memo, category });
+        saveState();
+        closeAddModal();
+        if (state.activeTab === 'planned') renderPlanned();
+        triggerPlannedAnimation();
+        showToast(`「${name}」を買う予定に追加しました`);
+      } else if (state.addTarget === 'staples') {
+        state.staples.push({ id, name, category });
+        saveState();
+        closeAddModal();
+        if (state.activeTab === 'staples') renderStaples();
+        triggerStaplesAnimation();
+        showToast(`「${name}」を定番に登録しました`);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 11. 初期化
+    // ---------------------------------------------------------
+    function init() {
+      loadState();
+      updateHeader();
+      renderNotifyToggle(false);
+      switchTab('list', false);
+      if (state.gasUrl) {
+        syncFromGAS(false);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
