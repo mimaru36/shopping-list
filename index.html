@@ -213,6 +213,61 @@
       transform-box: fill-box;
       transform-origin: center;
     }
+    .star-animating .star-group {
+      animation: starPop 0.62s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 歯車アイコンのマイクロアニメーション（くるっと回転＋中央ドットが弾む） */
+    @keyframes gearSpin {
+      0%   { transform: rotate(0deg) scale(1); }
+      30%  { transform: rotate(-16deg) scale(0.92); }
+      72%  { transform: rotate(128deg) scale(1.06); }
+      100% { transform: rotate(120deg) scale(1); }
+    }
+    @keyframes gearDotPop {
+      0%, 100% { transform: scale(1); }
+      45%      { transform: scale(1.35); }
+      75%      { transform: scale(0.88); }
+    }
+    .gear-group,
+    .gear-dot {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .gear-animating .gear-group {
+      animation: gearSpin 0.64s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .gear-animating .gear-dot {
+      animation: gearDotPop 0.56s ease-in-out;
+    }
+
+    /* カテゴリアイコン用パルスアニメーション（icomo-pulse-once） */
+    .icomo-pulse-once .icomo__line {
+      transform-box: view-box;
+      transform-origin: 24px 24px;
+      animation: icomo-pulse-once-line 0.9s cubic-bezier(.65, 0, .35, 1) var(--d, 0s) 1 both;
+    }
+    @keyframes icomo-pulse-once-line {
+      0% { stroke-width: var(--w); }
+      35% { stroke-width: var(--lo); }
+      70% { stroke-width: var(--hi); }
+      100% { stroke-width: var(--w); }
+    }
+    .icomo-pulse-once .icomo__fill {
+      transform-box: view-box;
+      transform-origin: 24px 24px;
+      animation: icomo-pulse-once-fill 0.9s cubic-bezier(.65, 0, .35, 1) var(--d, 0s) 1 both;
+    }
+    @keyframes icomo-pulse-once-fill {
+      0% { transform: none; }
+      35% { transform: scale(.9); }
+      70% { transform: scale(1.05); }
+      100% { transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .icomo-pulse-once * { animation: none !important; }
+    }
+
     /* 中央FABボタン：むにっと潰れてぷるんと弾む＋プラス記号がくるっと回る */
     @keyframes fabSquish {
       0%   { transform: translateX(-50%) scale(1, 1); }
@@ -353,7 +408,7 @@
         <div class="flex items-center gap-2">
           <h1 id="headerTitle" class="font-rounded text-lg font-bold tracking-wide text-ink truncate">買い物リスト</h1>
           <span id="modeBadge" class="text-[10px] font-rounded font-medium px-2 py-0.5 rounded-full bg-iconbg text-inksub flex-shrink-0">
-            デモ
+            この端末
           </span>
         </div>
         <p id="headerSubtitle" class="text-xs text-inksub mt-0.5 truncate"></p>
@@ -538,7 +593,7 @@
             </div>
             <div>
               <p class="font-rounded font-bold text-sm text-ink">GAS ウェブアプリURL</p>
-              <p id="gasStatusText" class="text-xs text-inksub mt-0.5">未設定（デモモード：ローカル保存で動作）</p>
+              <p id="gasStatusText" class="text-xs text-inksub mt-0.5">未設定（この端末のみに保存）</p>
             </div>
           </div>
 
@@ -548,44 +603,41 @@
               class="w-full px-4 py-3 rounded-2xl bg-bgbase border border-gray-200/80 text-xs text-ink focus:outline-none focus:border-pink-300 transition">
           </div>
 
-          <div class="flex gap-2.5">
-            <button onclick="saveGasUrl()"
-              class="squishy flex-1 grad-main text-white font-rounded font-bold text-sm py-3 rounded-2xl">
+          <div class="flex items-center gap-2.5">
+            <button type="button" onclick="saveGasUrl()"
+              class="squishy flex-1 grad-main text-white font-rounded font-bold text-xs py-3 rounded-2xl">
               保存して同期する
             </button>
-            <button onclick="clearGasUrl()"
-              class="squishy px-4 py-3 rounded-2xl bg-iconbg text-inksub font-rounded font-bold text-xs">
-              解除
+            <button type="button" onclick="syncFromGAS(true)"
+              class="squishy px-4 py-3 rounded-2xl bg-iconbg text-ink font-rounded font-bold text-xs">
+              今すぐ同期
             </button>
           </div>
 
-          <button onclick="syncFromGAS(true)"
-            class="squishy w-full py-2.5 rounded-2xl bg-iconbg text-ink font-rounded font-bold text-xs flex items-center justify-center gap-1.5">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-              <path d="M21 3v6h-6"/>
-            </svg>
-            <span>今すぐ同期する</span>
+          <button type="button" onclick="clearGasUrl()"
+            class="squishy w-full py-2 text-[11px] font-rounded text-inksub hover:text-ink">
+            連携を解除してこの端末のみで使う
           </button>
         </div>
 
-        <!-- デモデータ初期化カード -->
+        <!-- 端末内データのクリアカード -->
         <div class="bg-white rounded-[20px] p-5 shadow-card space-y-3">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-iconbg flex items-center justify-center text-iconmono flex-shrink-0">
               <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-                <path d="M3 3v5h5"/>
+                <path d="M3 6h18"/>
+                <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
               </svg>
             </div>
             <div>
-              <p class="font-rounded font-bold text-sm text-ink">デモデータの初期化</p>
-              <p class="text-[11px] text-inksub">買い物リスト・買う予定・定番を初期状態に戻します</p>
+              <p class="font-rounded font-bold text-sm text-ink">リストをすべて空にする</p>
+              <p class="text-[11px] text-inksub">この端末に保存されているリスト・予定・定番を消去します</p>
             </div>
           </div>
-          <button onclick="resetDemoData()"
+          <button id="clearAllBtn" onclick="requestClearAllData()"
             class="squishy w-full py-2.5 rounded-2xl bg-iconbg text-ink font-rounded font-bold text-xs">
-            デモデータを初期化する
+            すべてのデータをクリア
           </button>
         </div>
 
@@ -763,118 +815,91 @@
   <!-- ==================== JavaScript ==================== -->
   <script>
     // ---------------------------------------------------------
-    // 1. 売り場カテゴリ定義（単色ミニマル線画SVG・絵文字なし）
+    // 1. 売り場カテゴリ定義（ご指定の単色SVGアイコン＋パルス演出）
     // ---------------------------------------------------------
     const CATEGORIES = [
       {
         id: '野菜・果物',
         label: '野菜・果物',
         svg: `<svg class="w-5 h-5 icomo icomo-pulse-once" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                <title>トマト</title>
-                <g class="icomo__all">
-                  <path class="icomo__line" pathLength="1" style="--d:0s;--w:3.8;--lo:2.1;--hi:4.8" d="M20 14L28 14A14 14 0 0 1 28 42L20 42A14 14 0 0 1 20 14Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path class="icomo__fill" pathLength="1" style="--d:0.14s" d="M24.43 4.87L26.66 9.39A1.2 1.2 0 0 0 27.56 10.05L32.56 10.77A0.48 0.48 0 0 1 32.82 11.58L29.21 15.1A1.2 1.2 0 0 0 28.86 16.17L29.71 21.14A0.48 0.48 0 0 1 29.02 21.64L24.56 19.29A1.2 1.2 0 0 0 23.44 19.29L18.98 21.64A0.48 0.48 0 0 1 18.29 21.14L19.14 16.17A1.2 1.2 0 0 0 18.79 15.1L15.18 11.58A0.48 0.48 0 0 1 15.44 10.77L20.44 10.05A1.2 1.2 0 0 0 21.34 9.39L23.57 4.87A0.48 0.48 0 0 1 24.43 4.87Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
-                </g>
-              </svg>`
+          <title>トマト</title>
+          <g class="icomo__all">
+            <path class="icomo__line" pathLength="1" style="--d:0s;--w:4;--lo:2.2;--hi:5" d="M20 14L28 14A14 14 0 0 1 28 42L20 42A14 14 0 0 1 20 14Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="icomo__fill" pathLength="1" style="--d:0.14s" d="M24.43 4.87L26.66 9.39A1.2 1.2 0 0 0 27.56 10.05L32.56 10.77A0.48 0.48 0 0 1 32.82 11.58L29.21 15.1A1.2 1.2 0 0 0 28.86 16.17L29.71 21.14A0.48 0.48 0 0 1 29.02 21.64L24.56 19.29A1.2 1.2 0 0 0 23.44 19.29L18.98 21.64A0.48 0.48 0 0 1 18.29 21.14L19.14 16.17A1.2 1.2 0 0 0 18.79 15.1L15.18 11.58A0.48 0.48 0 0 1 15.44 10.77L20.44 10.05A1.2 1.2 0 0 0 21.34 9.39L23.57 4.87A0.48 0.48 0 0 1 24.43 4.87Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+          </g>
+        </svg>`
       },
       {
         id: '肉・魚',
         label: '肉・魚',
         svg: `<svg class="w-5 h-5 icomo icomo-pulse-once" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                <title>鶏</title>
-                <g class="icomo__all">
-                  <path class="icomo__fill" pathLength="1" style="--d:0.14s" d="M10.63 4.63L15.15 9.15A1.2 1.2 0 0 0 16.85 9.15L21.15 4.85A1.2 1.2 0 0 1 22.85 4.85L27.15 9.15A1.2 1.2 0 0 0 28.85 9.15L33.37 4.63A0.37 0.37 0 0 1 34 4.9L34 11.5A1.2 1.2 0 0 1 33.65 12.35L30.35 15.65A1.2 1.2 0 0 1 29.5 16L14.5 16A1.2 1.2 0 0 1 13.65 15.65L10.35 12.35A1.2 1.2 0 0 1 10 11.5L10 4.9A0.37 0.37 0 0 1 10.63 4.63Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
-                  <path class="icomo__fill" pathLength="1" style="--d:0.28s" d="M32 21.14L43.1 27.49A0.59 0.59 0 0 1 43.1 28.51L32 34.86Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
-                  <path class="icomo__line" pathLength="1" style="--d:0s;--w:3.8;--lo:2.1;--hi:4.8" d="M12 24A10 10 0 0 1 32 24L32 38A4 4 0 0 1 28 42L9.91 42A2.82 2.82 0 0 1 7.24 38.29Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path class="icomo__fill" pathLength="1" style="--d:0.42s" d="M22 24A2 2 0 0 1 22 28A2 2 0 0 1 22 24Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
-                </g>
-              </svg>`
+          <title>鶏</title>
+          <g class="icomo__all">
+            <path class="icomo__fill" pathLength="1" style="--d:0.14s" d="M10.63 4.63L15.15 9.15A1.2 1.2 0 0 0 16.85 9.15L21.15 4.85A1.2 1.2 0 0 1 22.85 4.85L27.15 9.15A1.2 1.2 0 0 0 28.85 9.15L33.37 4.63A0.37 0.37 0 0 1 34 4.9L34 11.5A1.2 1.2 0 0 1 33.65 12.35L30.35 15.65A1.2 1.2 0 0 1 29.5 16L14.5 16A1.2 1.2 0 0 1 13.65 15.65L10.35 12.35A1.2 1.2 0 0 1 10 11.5L10 4.9A0.37 0.37 0 0 1 10.63 4.63Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+            <path class="icomo__fill" pathLength="1" style="--d:0.28s" d="M32 21.14L43.1 27.49A0.59 0.59 0 0 1 43.1 28.51L32 34.86Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+            <path class="icomo__line" pathLength="1" style="--d:0s;--w:4;--lo:2.2;--hi:5" d="M12 24A10 10 0 0 1 32 24L32 38A4 4 0 0 1 28 42L9.91 42A2.82 2.82 0 0 1 7.24 38.29Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="icomo__fill" pathLength="1" style="--d:0.42s" d="M22 24A2 2 0 0 1 22 28A2 2 0 0 1 22 24Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+          </g>
+        </svg>`
       },
       {
         id: '冷蔵・乳製品',
         label: '冷蔵・乳製品',
         svg: `<svg class="w-5 h-5 icomo icomo-pulse-once" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                <title>牛乳</title>
-                <g class="icomo__all">
-                  <path class="icomo__line" pathLength="1" style="--d:0.14s;--w:3.8;--lo:2.1;--hi:4.8" d="M8 20L40 20M28 20L28 42" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path class="icomo__line" pathLength="1" style="--d:0s;--w:3.8;--lo:2.1;--hi:4.8" d="M14.8 6L33.2 6A0.8 0.8 0 0 1 34 6.8L34 11.73A0.8 0.8 0 0 0 34.16 12.21L39.84 19.79A0.8 0.8 0 0 1 40 20.27L40 41.2A0.8 0.8 0 0 1 39.2 42L8.8 42A0.8 0.8 0 0 1 8 41.2L8 20.27A0.8 0.8 0 0 1 8.16 19.79L13.84 12.21A0.8 0.8 0 0 0 14 11.73L14 6.8A0.8 0.8 0 0 1 14.8 6Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-                </g>
-              </svg>`
+          <title>牛乳</title>
+          <g class="icomo__all">
+            <path class="icomo__line" pathLength="1" style="--d:0.14s;--w:4;--lo:2.2;--hi:5" d="M8 20L40 20M28 20L28 42" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="icomo__line" pathLength="1" style="--d:0s;--w:4;--lo:2.2;--hi:5" d="M14.8 6L33.2 6A0.8 0.8 0 0 1 34 6.8L34 11.73A0.8 0.8 0 0 0 34.16 12.21L39.84 19.79A0.8 0.8 0 0 1 40 20.27L40 41.2A0.8 0.8 0 0 1 39.2 42L8.8 42A0.8 0.8 0 0 1 8 41.2L8 20.27A0.8 0.8 0 0 1 8.16 19.79L13.84 12.21A0.8 0.8 0 0 0 14 11.73L14 6.8A0.8 0.8 0 0 1 14.8 6Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </svg>`
       },
       {
         id: '常温・調味料',
         label: '常温・調味料',
         svg: `<svg class="w-5 h-5 icomo icomo-pulse-once" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                <title>ペットボトル</title>
-                <g class="icomo__all">
-                  <path class="icomo__line" pathLength="1" style="--d:0s;--w:3.8;--lo:2.1;--hi:4.8" d="M20 10L28 10L28 10.34A4 4 0 0 0 29.17 13.17L32.83 16.83A4 4 0 0 1 34 19.66L34 20.34A4 4 0 0 1 32.83 23.17L31.17 24.83A4 4 0 0 0 30 27.66L30 30.34A4 4 0 0 0 31.17 33.17L32.83 34.83A4 4 0 0 1 34 37.66L34 38A4 4 0 0 1 30 42L18 42A4 4 0 0 1 14 38L14 37.66A4 4 0 0 1 15.17 34.83L16.83 33.17A4 4 0 0 0 18 30.34L18 27.66A4 4 0 0 0 16.83 24.83L15.17 23.17A4 4 0 0 1 14 20.34L14 19.66A4 4 0 0 1 15.17 16.83L18.83 13.17A4 4 0 0 0 20 10.34Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path class="icomo__fill" pathLength="1" style="--d:0.14s" d="M19.2 4L28.8 4A1.2 1.2 0 0 1 30 5.2L30 8.8A1.2 1.2 0 0 1 28.8 10L19.2 10A1.2 1.2 0 0 1 18 8.8L18 5.2A1.2 1.2 0 0 1 19.2 4Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
-                </g>
-              </svg>`
+          <title>ペットボトル</title>
+          <g class="icomo__all">
+            <path class="icomo__line" pathLength="1" style="--d:0s;--w:4;--lo:2.2;--hi:5" d="M20 10L28 10L28 10.34A4 4 0 0 0 29.17 13.17L32.83 16.83A4 4 0 0 1 34 19.66L34 20.34A4 4 0 0 1 32.83 23.17L31.17 24.83A4 4 0 0 0 30 27.66L30 30.34A4 4 0 0 0 31.17 33.17L32.83 34.83A4 4 0 0 1 34 37.66L34 38A4 4 0 0 1 30 42L18 42A4 4 0 0 1 14 38L14 37.66A4 4 0 0 1 15.17 34.83L16.83 33.17A4 4 0 0 0 18 30.34L18 27.66A4 4 0 0 0 16.83 24.83L15.17 23.17A4 4 0 0 1 14 20.34L14 19.66A4 4 0 0 1 15.17 16.83L18.83 13.17A4 4 0 0 0 20 10.34Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="icomo__fill" pathLength="1" style="--d:0.14s" d="M19.2 4L28.8 4A1.2 1.2 0 0 1 30 5.2L30 8.8A1.2 1.2 0 0 1 28.8 10L19.2 10A1.2 1.2 0 0 1 18 8.8L18 5.2A1.2 1.2 0 0 1 19.2 4Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+          </g>
+        </svg>`
       },
       {
         id: '日用品',
         label: '日用品',
         svg: `<svg class="w-5 h-5 icomo icomo-pulse-once" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                <title>トイレットペーパー</title>
-                <g class="icomo__all">
-                  <path class="icomo__line" pathLength="1" style="--d:0.42s;--w:3.8;--lo:2.1;--hi:4.8" d="M24 34L42 34" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path class="icomo__line" pathLength="1" style="--d:0s;--w:3.8;--lo:2.1;--hi:4.8" d="M16 8L32 8A10 10 0 0 1 42 18L42 38A4 4 0 0 1 38 42L28 42A4 4 0 0 1 24 38L24 24" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path class="icomo__line" pathLength="1" style="--d:0.14s;--w:3.8;--lo:2.1;--hi:4.8" d="M16 8A10 10 0 0 1 16 28A10 10 0 0 1 16 8Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path class="icomo__fill" pathLength="1" style="--d:0.28s" d="M16 15A3 3 0 0 1 16 21A3 3 0 0 1 16 15Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
-                </g>
-              </svg>`
+          <title>トイレットペーパー</title>
+          <g class="icomo__all">
+            <path class="icomo__line" pathLength="1" style="--d:0.42s;--w:4;--lo:2.2;--hi:5" d="M24 34L42 34" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="icomo__line" pathLength="1" style="--d:0s;--w:4;--lo:2.2;--hi:5" d="M16 8L32 8A10 10 0 0 1 42 18L42 38A4 4 0 0 1 38 42L28 42A4 4 0 0 1 24 38L24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="icomo__line" pathLength="1" style="--d:0.14s;--w:4;--lo:2.2;--hi:5" d="M16 8A10 10 0 0 1 16 28A10 10 0 0 1 16 8Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="icomo__fill" pathLength="1" style="--d:0.28s" d="M16 15A3 3 0 0 1 16 21A3 3 0 0 1 16 15Z" fill="currentColor" stroke="currentColor" stroke-width="0"/>
+          </g>
+        </svg>`
       },
       {
         id: 'その他',
         label: 'その他',
-        svg: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-                <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-              </svg>`
+        svg: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+          <line x1="12" y1="22.08" x2="12" y2="12"/>
+        </svg>`
       }
     ];
 
     const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 
     // ---------------------------------------------------------
-    // 2. ストレージキー & 初期デモデータ
+    // 2. ストレージキー（実運用版・初期状態は空）
     // ---------------------------------------------------------
     const STORAGE_KEYS = {
-      items: 'couple_shopping_items_v2',
-      planned: 'couple_shopping_planned_v2',
-      staples: 'couple_shopping_staples_v2',
+      items: 'couple_shopping_items_v3',
+      planned: 'couple_shopping_planned_v3',
+      staples: 'couple_shopping_staples_v3',
       notify: 'couple_shopping_notify_v2',
       gasUrl: 'couple_shopping_gas_url_v2'
     };
-
-    const DEFAULT_ITEMS = [
-      { id: 'd1', name: '玉ねぎ', memo: '3個入り', category: '野菜・果物', checked: false },
-      { id: 'd2', name: 'にんじん', memo: '', category: '野菜・果物', checked: true },
-      { id: 'd3', name: '豚バラ肉', memo: '300gくらい', category: '肉・魚', checked: false },
-      { id: 'd4', name: '牛乳', memo: '1L 2本', category: '冷蔵・乳製品', checked: false },
-      { id: 'd5', name: '卵', memo: '10個パック', category: '冷蔵・乳製品', checked: true },
-      { id: 'd6', name: 'トイレットペーパー', memo: 'ダブル', category: '日用品', checked: false }
-    ];
-
-    const DEFAULT_PLANNED = [
-      { id: 'p1', name: 'しょうゆ', memo: '特売のときに', category: '常温・調味料' },
-      { id: 'p2', name: '食器用洗剤', memo: '詰め替え用', category: '日用品' },
-      { id: 'p3', name: 'オリーブオイル', memo: 'あと1/3くらい', category: '常温・調味料' }
-    ];
-
-    const DEFAULT_STAPLES = [
-      { id: 's1', name: '牛乳', category: '冷蔵・乳製品' },
-      { id: 's2', name: '卵', category: '冷蔵・乳製品' },
-      { id: 's3', name: '食パン', category: '常温・調味料' },
-      { id: 's4', name: '納豆', category: '冷蔵・乳製品' },
-      { id: 's5', name: '玉ねぎ', category: '野菜・果物' },
-      { id: 's6', name: 'バナナ', category: '野菜・果物' },
-      { id: 's7', name: '鶏むね肉', category: '肉・魚' },
-      { id: 's8', name: 'キッチンペーパー', category: '日用品' }
-    ];
 
     // ---------------------------------------------------------
     // 3. アプリ状態管理
@@ -903,6 +928,8 @@
     let bellAnimTimer = null;
     let fabAnimTimer = null;
     let lastCheckedItemId = null;
+    let clearConfirmTimer = null;
+    let clearConfirmPending = false;
 
     // ---------------------------------------------------------
     // 4. ユーティリティ
@@ -934,16 +961,16 @@
         const savedNotify = localStorage.getItem(STORAGE_KEYS.notify);
         const savedGasUrl = localStorage.getItem(STORAGE_KEYS.gasUrl);
 
-        state.items = savedItems ? JSON.parse(savedItems) : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-        state.planned = savedPlanned ? JSON.parse(savedPlanned) : JSON.parse(JSON.stringify(DEFAULT_PLANNED));
-        state.staples = savedStaples ? JSON.parse(savedStaples) : JSON.parse(JSON.stringify(DEFAULT_STAPLES));
+        state.items = savedItems ? JSON.parse(savedItems) : [];
+        state.planned = savedPlanned ? JSON.parse(savedPlanned) : [];
+        state.staples = savedStaples ? JSON.parse(savedStaples) : [];
         state.notifyEnabled = savedNotify !== null ? savedNotify === 'true' : true;
         state.gasUrl = savedGasUrl ? savedGasUrl.trim() : '';
       } catch (err) {
         console.error('状態読み込みエラー:', err);
-        state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-        state.planned = JSON.parse(JSON.stringify(DEFAULT_PLANNED));
-        state.staples = JSON.parse(JSON.stringify(DEFAULT_STAPLES));
+        state.items = [];
+        state.planned = [];
+        state.staples = [];
         state.notifyEnabled = true;
         state.gasUrl = '';
       }
@@ -1004,7 +1031,7 @@
         modeBadge.textContent = '共有中';
         modeBadge.className = 'text-[10px] font-rounded font-bold px-2 py-0.5 rounded-full grad-soft text-ink flex-shrink-0';
       } else {
-        modeBadge.textContent = 'デモ';
+        modeBadge.textContent = 'この端末';
         modeBadge.className = 'text-[10px] font-rounded font-medium px-2 py-0.5 rounded-full bg-iconbg text-inksub flex-shrink-0';
       }
     }
@@ -1310,7 +1337,7 @@
         triggerCartAnimation();
 
         if (state.notifyEnabled) {
-          showToast(state.gasUrl ? `完了しました（LINE通知を送信）` : `完了しました（デモ：通知ON）`);
+          showToast(state.gasUrl ? '買い物を完了しました（LINE通知を送信）' : '買い物を完了しました（LINE通知は設定で連携可能）');
         } else {
           showToast('通知なしで買い物を完了しました');
         }
@@ -1421,6 +1448,7 @@
 
       if (state.gasUrl) {
         await postToGAS({ action: 'add', name: newItem.name, category: newItem.category });
+        await syncFromGAS(false);
       }
     }
 
@@ -1559,6 +1587,7 @@
 
       if (state.gasUrl) {
         await postToGAS({ action: 'add', name: newItem.name, category: newItem.category });
+        await syncFromGAS(false);
       }
     }
 
@@ -1579,8 +1608,8 @@
       if (input) input.value = state.gasUrl;
       if (statusText) {
         statusText.textContent = state.gasUrl
-          ? 'GAS連携中（スプレッドシート＆LINE通知が有効）'
-          : '未設定（デモモード：ローカル保存で動作）';
+          ? '共有中（スプレッドシート＆LINE通知が有効）'
+          : '未設定（この端末のみに保存）';
       }
     }
 
@@ -1608,23 +1637,47 @@
       saveState();
       updateHeader();
       renderSettings();
-      showToast('GAS連携を解除しました（デモモード）');
+      showToast('GAS連携を解除しました');
     }
 
-    function resetDemoData() {
-      state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-      state.planned = JSON.parse(JSON.stringify(DEFAULT_PLANNED));
-      state.staples = JSON.parse(JSON.stringify(DEFAULT_STAPLES));
+    function requestClearAllData() {
+      const btn = document.getElementById('clearAllBtn');
+      if (!clearConfirmPending) {
+        clearConfirmPending = true;
+        if (btn) {
+          btn.textContent = 'もう一度押すとすべて消去されます';
+          btn.className = 'squishy w-full py-2.5 rounded-2xl bg-pink-100 text-ink font-rounded font-bold text-xs';
+        }
+        clearTimeout(clearConfirmTimer);
+        clearConfirmTimer = setTimeout(() => {
+          clearConfirmPending = false;
+          if (btn) {
+            btn.textContent = 'すべてのデータをクリア';
+            btn.className = 'squishy w-full py-2.5 rounded-2xl bg-iconbg text-ink font-rounded font-bold text-xs';
+          }
+        }, 3500);
+        return;
+      }
+
+      clearConfirmPending = false;
+      clearTimeout(clearConfirmTimer);
+      state.items = [];
+      state.planned = [];
+      state.staples = [];
       saveState();
       renderList();
       renderPlanned();
       renderStaples();
-      showToast('デモデータを初期状態に戻しました');
+      if (btn) {
+        btn.textContent = 'すべてのデータをクリア';
+        btn.className = 'squishy w-full py-2.5 rounded-2xl bg-iconbg text-ink font-rounded font-bold text-xs';
+      }
+      showToast('この端末のデータをすべてクリアしました');
     }
 
     async function syncFromGAS(manual = false) {
       if (!state.gasUrl) {
-        if (manual) showToast('デモモードで動作中です（設定からGAS連携可能）');
+        if (manual) showToast('設定タブからGAS URLを登録すると共有できます');
         return;
       }
       if (state.isSyncing) return;
@@ -1638,10 +1691,12 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (Array.isArray(data)) {
+          // ローカルで入力したメモがあれば品名で引き継ぐ
+          const memoByName = new Map(state.items.filter(i => i.memo).map(i => [i.name, i.memo]));
           state.items = data.map(row => ({
             id: String(row.id),
             name: String(row.name || ''),
-            memo: String(row.memo || ''),
+            memo: String(row.memo || memoByName.get(String(row.name || '')) || ''),
             category: CATEGORY_MAP[row.category] ? row.category : 'その他',
             checked: Boolean(row.checked)
           }));
@@ -1765,6 +1820,7 @@
         showToast(`「${name}」を買い物リストに追加しました`);
         if (state.gasUrl) {
           await postToGAS({ action: 'add', name, category });
+          await syncFromGAS(false);
         }
       } else if (state.addTarget === 'planned') {
         state.planned.push({ id, name, memo, category });
